@@ -38,8 +38,10 @@
   t('500 M adóalap → 5 M',V.tax(500),5);
   t('2 Mrd adóalap → 20 M',V.tax(2000),20);
   t('9 Mrd adóalap → 90 M',V.tax(9000),90);
-  t('100 Mrd adóalap → 1 000 M (még 1%)',V.tax(100000),1000);
-  t('149 Mrd adóalap → 1 735 M (1,5% a 100 Mrd felett)',V.tax(149000),1735);
+  t('99 Mrd adóalap → 990 M (még 1%)',V.tax(99000),990);
+  t('100 Mrd adóalap → 1 005 M (99 Mrd felett 1,5%)',V.tax(100000),1005);
+  t('149 Mrd adóalap (150 Mrd nettó) → 1 740 M',V.tax(149000),1740);
+  t('199 Mrd adóalap (200 Mrd nettó) → 2 490 M',V.tax(199000),2490);
   t('Negatív adóalap → 0',V.tax(-10),0);
   t('Végtelen adóalap → 0 (védett)',V.tax(Infinity),0);
   // Itv. 72. §: évi érték = 1/20; életkor-szorzók 10/8/6/4, határozott idő max 20 év
@@ -66,21 +68,23 @@
     t('cegertek.js 40% + 20% közvetett → nincs diszkont',C.value({st:150,ae:[120,120,120],sh:40,ish:20,fy:2026,T:15,disc:true}).v,(150+2*120/0.15)/3*0.4);
     t('cegertek.js rejtett tartalék 15%-os halasztott adó',C.value({st:600,ae:[0,0,0],rt:100,dtl:'',sh:100,fy:2026,T:15}).v,(600+85)/3);
     t('cegertek.js induló cég H=0 (H ≤ ST 25%-a)',C.value({st:100,ae:[2,2,2],sh:100,fy:2026,fd:2025,T:15}).v,100/3);
-    t('cegertek.js induló cég, de H > ST 25%-a → I. pont',C.value({st:100,ae:[10,10,10],sh:100,fy:2026,fd:2025,T:15}).v,(100+2*10/0.15)/3);
-    // T/930 szerinti kiegészítések
-    t('T/930: negatív saját tőke = 0 (ST −100, AE 60)',C.value({st:-100,ae:[60,60,60],sh:100,fy:2026,T:15}).v,(0+2*60/0.15)/3);
-    t('T/930: egyszerűsített értékelés ST ≤ 100 M (ST 90, 50%)',C.value({st:90,ae:[60,60,60],sh:50,fy:2026,T:15,simp:true}).v,45);
-    t('T/930: egyszerűsítés nem jár ST > 100 M-nál',C.value({st:150,ae:[120,120,120],sh:100,fy:2026,T:15,simp:true}).v,(150+2*120/0.15)/3);
-    t('T/930: házastársak 30% + 30% → nincs diszkont',C.value({st:150,ae:[120,120,120],sh:30,rel:30,fy:2026,T:15,disc:true}).v,(150+2*120/0.15)/3*0.3);
-    t('T/930: egyszerűsített érték = beszámoló szerinti ST, osztalékkorrekció nélkül (ST 90, DIV 30)',C.value({st:90,div:30,ae:[60,60,60],sh:100,fy:2026,T:15,simp:true}).v,90);
-    t('T/930: egyszerűsített értéknél nincs kisebbségi diszkont (ST 90, 30%)',C.value({st:90,ae:[60,60,60],sh:30,fy:2026,T:15,simp:true,disc:true}).v,27);
+    t('cegertek.js induló cég, de H > ST 25%-a → 1. pont',C.value({st:100,ae:[10,10,10],sh:100,fy:2026,fd:2025,T:15}).v,(100+2*10/0.15)/3);
+    // a kihirdetett törvény (2026. évi LXXV. tv.) szerinti szabályok
+    t('Holding 500 M feletti tőkével: rejtett tartalékkal korrigált ST (ST 600, RT 100 → 685)',C.value({st:600,ae:[50,50,50],rt:100,dtl:'',sh:100,fy:2026,T:15,hold:true}).v,685);
+    t('500 M alatti tőke: rejtett tartalék választás szerint mellőzve (ST 480, RT 200)',C.value({st:480,ae:[10,10,10],rt:200,dtl:'',sh:100,fy:2026,T:15}).v,(480+2*10/0.15)/3);
+    t('Negatív saját tőke = 0 (ST −100, AE 60)',C.value({st:-100,ae:[60,60,60],sh:100,fy:2026,T:15}).v,(0+2*60/0.15)/3);
+    t('Egyszerűsített értékelés ST ≤ 100 M (ST 90, 50%)',C.value({st:90,ae:[60,60,60],sh:50,fy:2026,T:15,simp:true}).v,45);
+    t('Egyszerűsítés nem jár ST > 100 M-nál',C.value({st:150,ae:[120,120,120],sh:100,fy:2026,T:15,simp:true}).v,(150+2*120/0.15)/3);
+    t('Házastársak 30% + 30% → nincs diszkont',C.value({st:150,ae:[120,120,120],sh:30,rel:30,fy:2026,T:15,disc:true}).v,(150+2*120/0.15)/3*0.3);
+    t('Egyszerűsített érték = beszámoló szerinti ST, osztalékkorrekció nélkül (ST 90, DIV 30)',C.value({st:90,div:30,ae:[60,60,60],sh:100,fy:2026,T:15,simp:true}).v,90);
+    t('Egyszerűsített értéknél nincs kisebbségi diszkont (ST 90, 30%)',C.value({st:90,ae:[60,60,60],sh:30,fy:2026,T:15,simp:true,disc:true}).v,27);
     t('Tranzakciós ár bejelölve, de üres → képlet',C.value({st:150,ae:[120,120,120],sh:100,fy:2026,T:15,usetx:true,txv:0}).v,(150+2*120/0.15)/3);
-    t('Induló cég hibás évszámmal (alapítás a beszámoló után) → I. pont',C.value({st:100,ae:[2,2,2],sh:100,fy:2026,fd:2027,T:15}).v,(100+2*2/0.15)/3);
-    t('T/930: testvérek 20% + 20% → 25% diszkont',C.value({st:150,ae:[120,120,120],sh:20,rel:20,fy:2026,T:15,disc:true}).v,(150+2*120/0.15)/3*0.2*0.75);
+    t('Induló cég hibás évszámmal (alapítás a beszámoló után) → 1. pont',C.value({st:100,ae:[2,2,2],sh:100,fy:2026,fd:2027,T:15}).v,(100+2*2/0.15)/3);
+    t('Testvérek 20% + 20% → 25% diszkont',C.value({st:150,ae:[120,120,120],sh:20,rel:20,fy:2026,T:15,disc:true}).v,(150+2*120/0.15)/3*0.2*0.75);
   } else t('cegertek.js betöltődött',0,1);
   // RULES
   t('Mentes sáv 1 000 M',V.RULES.LIMIT,1000);
-  t('Felső sáv 100 000 M',V.RULES.TOP,100000);
+  t('Felső sáv: 99 000 M adóalap',V.RULES.TOP,99000);
   var h=document.createElement('p');h.className=fails?'fail':'ok';h.textContent=fails?fails+' teszt hibás.':'Minden teszt sikeres.';document.body.appendChild(h);
 })();
 </script>

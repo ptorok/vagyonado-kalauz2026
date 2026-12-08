@@ -6,9 +6,10 @@ try{if(window.top!==window.self){try{window.top.location=window.location}catch(e
    Fülek + vagyonadó-kalkulátor. Nincs hálózati hívás, nincs külső
    függőség, CSP-kompatibilis (nincs inline style / inline script).
 
-   JOGSZABÁLYI PARAMÉTEREK: a RULES objektum (lent). Ha a kihirdetett
-   törvény eltér a tervezettől, itt kell módosítani – és kézzel az
-   index.html I. fülének táblázatát és a fejléc kulcsadatait is.
+   JOGALAP: 2026. évi LXXV. törvény a vagyonadóról (kihirdetve 2026. 11. 30.,
+   hatályos 2026. 12. 31-től). A számok a RULES objektumban (lent); ha
+   módosulnak, kézzel frissítendő az index.html II. fülének táblázata,
+   grafikonja és a fejléc kulcsadatai, valamint a tests.html is.
 
    A tiszta számítási függvények a fájl végén tesztelhetően exportálva:
    window.VagyonadoSzabalyok (csak olvasható, állapotot nem érint).
@@ -21,23 +22,26 @@ var $=function(id){return document.getElementById(id)};
 var RULES=Object.freeze({
   YEAR:2026,          /* első tárgyév */
   LIMIT:1000,         /* mentes sáv, M Ft (9. §) */
-  TOP:100000,         /* 1,5 %-os sáv kezdete, M Ft adóalap (12. § (1)) */
+  TOP:99000,          /* 1,5 %-os sáv kezdete, M Ft ADÓALAP (12. § (1)) – 99 Mrd adóalap = 100 Mrd nettó vagyon */
   RATE1:0.01,         /* alapkulcs */
   RATE2:0.015,        /* felső kulcs */
   FEE_SHARE:0.5,      /* értékelési díj levonható hányada (12. § (2) a)) */
   FEE_CAP:2,          /* értékelési díj levonás maximuma, M Ft */
   MOV_ART:3,          /* műtárgy, ékszer, gyűjtemény értékhatár, M Ft (9. § (3)) */
   MOV_VEH:10,         /* jármű értékhatár, M Ft (9. § (3)) */
-  HIDDEN_ST:500,      /* rejtett tartalék figyelembevétele e saját tőke felett, M Ft (1. mell. IV.) */
-  CAP_RATE:0.15       /* tőkésítési ráta a cégképletben (1. mell. I.) */
+  HIDDEN_ST:500,      /* e saját tőke felett a rejtett tartalék kötelező, alatta mellőzhető, M Ft (1. mell. 4. a)–b)) */
+  CAP_RATE:0.15,      /* tőkésítési ráta a cégképletben (1. mell. 1.) */
+  SIMPLE_RE:20,       /* szakértő nélküli KSH-átlagáras / hirdetési áras ingatlanérték felső határa, M Ft (21. § (4)–(5)) */
+  RENOV:0.30          /* jelentős felújítás: az ügyleti érték e hányada (5. § 21. pont) */
 });
 
 /* ---------- Jogszabályi hivatkozások → élő források ----------
-   A .ref elemek kattinthatóvá válnak. Törvény-§ → T/930 PDF (parlament.hu); Itv./Ptk./Szja → njt.hu.
-   KIHIRDETÉS UTÁN: a LAWS.draft.url-t az njt.hu-s címre kell cserélni (pl. https://njt.hu/jogszabaly/2026-XX-00-00),
-   és anchor:true-ra állítani, hogy a §-horgonyok is működjenek. */
+   A .ref elemek kattinthatóvá válnak. Előtag nélküli § → 2026. évi LXXV. törvény (Nemzeti Jogszabálytár);
+   Itv./Ptk./Szja tv./Art. → a megfelelő törvény; T/930 → a benyújtott javaslat (parlament.hu, csak a változáskövetésben). */
 var LAWS={
-  draft:{url:'https://www.parlament.hu/irom43/00930/00930.pdf',name:'T/930 törvényjavaslat a vagyonadóról – benyújtva 2026. 10. 27. (parlament.hu, PDF)',anchor:false},
+  draft:{url:'https://njt.jog.gov.hu/jogszabaly/2026-75-00-00',name:'2026. évi LXXV. törvény a vagyonadóról (Nemzeti Jogszabálytár)',anchor:true},
+  art:{re:/^Art\.?\s*/i,url:'https://njt.hu/jogszabaly/2017-150-00-00',name:'2017. évi CL. törvény az adózás rendjéről (njt.hu)',anchor:true},
+  keva:{re:/^2019\. évi XIII\. tv\.?\s*/i,url:'https://njt.hu/jogszabaly/2019-13-00-00',name:'2019. évi XIII. törvény a vagyonkezelő alapítványokról (njt.hu)',anchor:false},
   bill:{re:/^T\/930\s*/i,url:'https://www.parlament.hu/irom43/00930/00930.pdf',name:'törvényjavaslat a vagyonadóról – benyújtva 2026. 10. 27. (parlament.hu, PDF)',anchor:false},
   itv:{re:/^Itv\.?\s*/i,url:'https://njt.hu/jogszabaly/1990-93-00-00',name:'1990. évi XCIII. törvény az illetékekről (njt.hu)',anchor:true},
   ptk:{re:/^Ptk\.?\s*/i,url:'https://njt.hu/jogszabaly/2013-5-00-00',name:'2013. évi V. törvény a Polgári Törvénykönyvről (njt.hu)',anchor:true},
@@ -45,7 +49,7 @@ var LAWS={
 };
 function refUrl(part){
   var law=LAWS.draft,rest=part;
-  ['bill','itv','ptk','szja'].forEach(function(k){if(LAWS[k].re.test(part)){law=LAWS[k];rest=part.replace(LAWS[k].re,'')}});
+  ['bill','itv','ptk','szja','art','keva'].forEach(function(k){if(LAWS[k].re.test(part)){law=LAWS[k];rest=part.replace(LAWS[k].re,'')}});
   var u=law.url;
   if(law.anchor){var m=/^(\d+(?::\d+)?)\.?\s*§/.exec(rest);if(m)u+='#SZ'+m[1].replace(':','_')}
   return {url:u,name:law.name};
@@ -166,7 +170,7 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
   function ref(s){return ' <span class="ref">'+esc(s)+'</span>'}
 
   /* ---------- Állapot ---------- */
-  function blank(){return {v:3,src:'user',p:{cit:'y',ab:'n',fst:'res',mar:false,cust:false,spres:'same'},fx:{EUR:395,USD:345,CHF:425,GBP:460},g:{re:5,fin:4,co:5,oth:0,yrs:5},fee:{me:'',sp:'',ch:''},assets:[],debts:[],bvks:[]}}
+  function blank(){return {v:3,src:'user',p:{cit:'y',ab:'n',fst:'res',mar:false,cust:false,spres:'same'},fx:{EUR:395,USD:345,CHF:425,GBP:460},g:{re:5,fin:4,co:5,oth:0,yrs:5},fee:{me:'',sp:'',ch:''},mfee:{me:'',sp:'',ch:''},assets:[],debts:[],bvks:[]}}
   var S=blank();
   var CURS=[['HUF','HUF'],['EUR','EUR'],['USD','USD'],['CHF','CHF'],['GBP','GBP']];
   function fx(c){return !c||c==='HUF'?1:(nn(S.fx[c])||0)}
@@ -176,23 +180,29 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
 
   /* ---------- Típusok és mezők ---------- */
   function isM(k){return function(a){return a.m===k}}
-  var REM=[['tx12','Ügylet a fordulónapot megelőző 12 hónapban'],['idx','Korábbi ügylet (legfeljebb 10 éve), indexálva'],['model','NAV tömeges modell / becsült piaci érték'],['expert','Független szakértői forgalmi érték']];
+  var REM=[['tx12','Ügylet a fordulónapot megelőző 12 hónapban'],['idx','Korábbi ügylet (legfeljebb 10 éve), indexálva'],['model','NAV tömeges modell / becsült piaci érték'],['ksh','KSH megyei földforgalmi átlagár (szántó, rét, legelő; összesen legfeljebb 20 M Ft)'],['ads','Hirdetési kínálati árak alapján, szakértő nélkül (legfeljebb 20 M Ft)'],['expert','Független szakértői forgalmi érték']];
+  /* módszerek ingatlanfajtánként: NAV-modell csak lakás, üdülő, telek (5. § 31. pont); KSH-átlagár csak termőföld (21. § (4)); hirdetési ár csak nem lakás (21. § (5)) */
+  var REM_BY={lak:['tx12','idx','model','expert'],udulo:['tx12','idx','model','ads','expert'],egy:['tx12','idx','ads','expert'],fold:['tx12','idx','ksh','ads','expert']};
   var UFF=[
-    {k:'ufm',l:'A jog időtartama',t:'s',o:[['life','Élethosszig'],['term','Határozott időre']],rr:1,w:function(a){return a.uf}},
-    {k:'ufa',l:'A jogosult életkora',u:'év',w:function(a){return a.uf&&a.ufm!=='term'}},
-    {k:'uft',l:'Hátralévő időtartam',u:'év',w:function(a){return a.uf&&a.ufm==='term'}}
+    {k:'ufinh',l:'A haszonélvezet öröklés alapján jött létre (a tulajdonszerzéssel egyidejűleg vagy azt követően) – a terhelt hányad értéke kimarad a tulajdonos adóalapjából',t:'c',rr:1,w:function(a){return a.uf}},
+    {k:'ufsh',l:'A haszonélvezettel terhelt rész az Ön tulajdoni hányadából',u:'%',s:'üresen hagyva 100%',w:function(a){return a.uf&&a.ufinh}},
+    {k:'ufm',l:'A jog időtartama',t:'s',o:[['life','Élethosszig'],['term','Határozott időre']],rr:1,w:function(a){return a.uf&&!a.ufinh}},
+    {k:'ufa',l:'A jogosult életkora',u:'év',w:function(a){return a.uf&&!a.ufinh&&a.ufm!=='term'}},
+    {k:'uft',l:'Hátralévő időtartam',u:'év',w:function(a){return a.uf&&!a.ufinh&&a.ufm==='term'}}
   ];
   function reF(kind){return [
-    {k:'m',l:'Értékelési módszer',t:'s',o:kind==='egy'?REM.filter(function(o){return o[0]!=='model'}):REM,rr:1},
+    {k:'m',l:'Értékelési módszer',t:'s',o:REM.filter(function(o){return REM_BY[kind].indexOf(o[0])>=0}),rr:1},
     {k:'tx',l:'Ügyleti érték (100%)',u:'mft',s:'adásvételi ár, illetékérték vagy hagyatéki érték',w:isM('tx12')},
     {k:'iv',l:'Korábbi ügyleti érték (100%)',u:'mft',w:isM('idx')},
     {k:'iy',l:'Az ügylet éve',u:'év',w:isM('idx')},
     {k:'ir',l:'Becsült éves árváltozás',u:'%',neg:1,s:kind==='lak'?'az MNB-lakásárindex helyett':kind==='fold'?'a KSH termőföldár helyett':'a KSH-árindex helyett',w:isM('idx')},
     {k:'mv',l:'NAV-modell / becsült piaci érték (100%)',u:'mft',w:isM('model')},
+    {k:'kv',l:'KSH-átlagár szerinti érték (100%)',u:'mft',s:'a megye és a művelési ág legutolsó éves hektáronkénti átlagára × terület',w:isM('ksh')},
+    {k:'adv',l:'Hirdetési árak alapján megállapított érték (100%)',u:'mft',s:'összehasonlítható ingatlanok nyilvános kínálati árai, az eltérésekkel korrigálva',w:isM('ads')},
     {k:'ev',l:'Szakértői forgalmi érték (100%)',u:'mft',w:isM('expert')},
-    {k:'mand',l:'Az értékelés kötelező: nincs 12 hónapon belüli ügyleti, 10 éven belüli indexált és NAV-modell szerinti érték',t:'c',s:'ekkor a díj 50%-a (max. 2 M Ft) levonható (12. § (2) a), 21. § (4))',w:isM('expert')},
+    {k:'mand',l:'Az értékelés kötelező: nincs 12 hónapon belüli ügyleti, 10 éven belüli indexált és NAV-modell szerinti érték, és a 20 M Ft-os egyszerűsített módszer (KSH-átlagár, hirdetési ár) sem alkalmazható',t:'c',s:'ekkor a díj 50%-a (max. 2 M Ft) levonható (12. § (2) a), 21. § (6))',w:isM('expert')},
     {k:'lt',l:'Megfizetett építmény- vagy telekadó',u:'mft',s:'éves összeg a tulajdoni hányadra'},
-    {k:'chg',l:'Az ügylet óta lényeges állapotváltozás (pl. az ügyleti érték 20%-át elérő felújítás) történt',t:'c',rr:1,w:function(a){return a.m==='tx12'||a.m==='idx'}},
+    {k:'chg',l:'Az ügylet óta lényeges állapotváltozás (pl. az ügyleti érték 30%-át elérő, jelentős felújítás) történt',t:'c',rr:1,w:function(a){return a.m==='tx12'||a.m==='idx'}},
     {k:'uf',l:'Haszonélvezet vagy használati jog terheli',t:'c',rr:1}
   ].concat(UFF)}
   function fyOf(a){return has(a.fy)?Math.min(YEAR+1,Math.max(1990,Math.round(n(a.fy)))):YEAR}
@@ -202,7 +212,7 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     {k:'ae1',l:function(a){return 'Adózott eredmény – '+fyOf(a)},u:'m',neg:1},
     {k:'ae2',l:function(a){return 'Adózott eredmény – '+(fyOf(a)-1)},u:'m',neg:1},
     {k:'ae3',l:function(a){return 'Adózott eredmény – '+(fyOf(a)-2)},u:'m',neg:1},
-    {k:'rt',l:'Rejtett tartalék',u:'m',s:'befektetett ingatlan, részesedés, értékpapír: piaci − könyv szerinti érték',w:function(a){return n(a.st)*r(a)>RULES.HIDDEN_ST}},
+    {k:'rt',l:'Rejtett tartalék',u:'m',s:'befektetett ingatlan, részesedés, értékpapír: piaci − könyv szerinti érték (500 M Ft feletti saját tőkénél kötelező; alatta a kalkulátor a választható mellőzéssel számol)',w:function(a){return n(a.st)*r(a)>RULES.HIDDEN_ST}},
     {k:'dtl',l:'Kapcsolódó halasztott adókötelezettség',u:'m',s:'üresen hagyva a rejtett tartalék 15%-a (5. § 15. pont)',w:function(a){return n(a.st)*r(a)>RULES.HIDDEN_ST}},
     {k:'div',l:'Mérlegfordulónap után jóváhagyott osztalék',u:'m',s:'ha a saját tőke még tartalmazza'},
     {k:'fd',l:'Jogelőd nélküli alapítás éve',u:'év',s:'csak ha az elmúlt 3 évben alapították'},
@@ -211,37 +221,39 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     kulf?{k:'hre',l:'A társaság magyarországi ingatlanai',u:'m',s:'csak külföldi illetőségűnél számít (100%)',w:function(a){return a.ivt}}:null,
     kulf?{k:'hdebt',l:'Az ingatlanokhoz közvetlenül kapcsolódó tartozások',u:'m',s:'szerzés, fenntartás, fejlesztés hitele – levonható (18. §)',w:function(a){return a.ivt&&has(a.hre)}}:null,
     {k:'simp',l:'Egyszerűsített értékelés: a saját tőke tulajdoni hányadra jutó része (választható, ha a saját tőke legfeljebb 100 M Ft)',t:'c',w:function(a){return has(a.st)&&n(a.st)*r(a)<=100}},
-    {k:'hold',l:'Holding (elsődleges célja részesedések birtoklása és irányítása; a részesedések, értékpapírok, egyéb befektetett pénzügyi eszközök, pénzeszközök, saját célra használt ingatlanok és a tulajdonolt cégekkel szembeni követelések az eszközök legalább 90%-a)',t:'c'},
+    {k:'hold',l:'Holding (elsődleges célja részesedések birtoklása és irányítása; a részesedések, értékpapírok, egyéb befektetett pénzügyi eszközök, pénzeszközök, saját célra használt ingatlanok és a tulajdonolt cégekkel szembeni követelések az eszközök legalább 90%-a), és anyavállalatként nem készít konszolidált beszámolót',t:'c',rr:1},
     {k:'ish',l:'Közvetett tulajdoni hányad',u:'%',s:'más társaságon keresztül; a kisebbségi teszthez (közvetlen + közvetett + közeli hozzátartozói hányad < 50%)',w:function(a){return shareOf(a)<0.5}},
-    {k:'rel',l:'Közeli hozzátartozók együttes részesedése',u:'%',s:'házastárs, szülő, gyermek, testvér stb. (Ptk. közeli hozzátartozó) hányada – a kisebbségi teszthez össze kell számítani; az élettársé nem (1. mell. V. d))',w:function(a){return shareOf(a)<0.5}},
+    {k:'rel',l:'Közeli hozzátartozók együttes részesedése',u:'%',s:'házastárs, szülő, gyermek, testvér stb. (Ptk. közeli hozzátartozó) közvetlen és közvetett hányada – a kisebbségi teszthez össze kell számítani; az élettársé nem (1. mell. 5. d))',w:function(a){return shareOf(a)<0.5}},
     {k:'disc',l:'Kisebbségi diszkontot alkalmazok (választható)',t:'c',w:function(a){return qtOf(a)<0.5}},
     {k:'tx',l:'Az elmúlt évben 10% feletti részesedést adtak el független félnek',t:'c',rr:1},
     {k:'txv',l:'Tranzakciós érték 100%-ra vetítve',u:'m',w:function(a){return a.tx}},
     {k:'val',l:'Független cégértékelést alkalmazok',t:'c',rr:1},
-    {k:'vv',l:'Cégértékelés szerinti érték (a részesedésre)',u:'m',w:function(a){return a.val}}
+    {k:'vv',l:'Cégértékelés szerinti érték (a részesedésre)',u:'m',w:function(a){return a.val}},
+    {k:'inno',l:'Bekerülési (szerzési) értéken értékelem: innovatív növekedési társaság (választható), vagy sem a képlet, sem a cégértékelés nem alkalmazható fel nem róható okból',t:'c',rr:1},
+    {k:'cost',l:'A részesedés bekerülési (szerzési) értéke',u:'m',w:function(a){return a.inno}}
   ].filter(Boolean)}
   function amt(l,s){return [{k:'am',l:l,u:'m',s:s}]}
   var TYPES={
     re_lak:{g:'Ingatlan',l:'Belföldi lakás, ház',ph:'pl. budapesti lakás',cls:'re',sh:1,f:reF('lak'),d:{m:'tx12',ir:10,ufm:'life'},val:function(a){return vReHu(a,'lak')}},
     re_udulo:{g:'Ingatlan',l:'Belföldi üdülő, nyaraló, telek',ph:'pl. balatoni nyaraló',cls:'re',sh:1,f:reF('udulo'),d:{m:'model',ir:5,ufm:'life'},val:function(a){return vReHu(a,'udulo')}},
     re_egy:{g:'Ingatlan',l:'Belföldi egyéb ingatlan (iroda, üzlet, ipari, beépített mezőgazdasági)',ph:'pl. bérbe adott iroda',cls:'re',sh:1,f:reF('egy'),d:{m:'tx12',ir:5,ufm:'life'},val:function(a){return vReHu(a,'egy')}},
-    re_fold:{g:'Ingatlan',l:'Termőföld',ph:'pl. szántó',cls:'re',sh:1,f:reF('fold'),d:{m:'model',ir:8,ufm:'life'},val:function(a){return vReHu(a,'fold')}},
+    re_fold:{g:'Ingatlan',l:'Termőföld',ph:'pl. szántó',cls:'re',sh:1,f:reF('fold'),d:{m:'idx',ir:8,ufm:'life'},val:function(a){return vReHu(a,'fold')}},
     re_kulf:{g:'Ingatlan',l:'Külföldi ingatlan',ph:'pl. horvát apartman',cls:'re',sh:1,cur:1,tr:1,f:[
       {k:'m',l:'Értékelési módszer',t:'s',o:[['acq','Szerzési érték, évente továbbvezetve'],['off','Helyi hatósági (adó-, kataszteri) érték'],['exp','Helyi szakértői forgalmi érték']],rr:1},
       {k:'av',l:'Szerzési érték (100%)',u:'m',s:'vételár, ingyenes szerzésnél hatósági érték',w:isM('acq')},
       {k:'ay',l:'A szerzés éve',u:'év',w:isM('acq')},
-      {k:'gm',l:'Éves továbbvezetés',t:'s',o:[['3','Évi 3%'],['idx','Helyi hivatalos árindex']],rr:1,w:isM('acq')},
-      {k:'gi',l:'A helyi árindex éves változása',u:'%',neg:1,w:function(a){return a.m==='acq'&&a.gm==='idx'}},
+      {k:'gm',l:'Éves továbbvezetés',t:'s',o:[['3','Nincs a NAV által közzétett árindex → évi 3%'],['idx','A NAV honlapján közzétett helyi ingatlanárindex']],rr:1,w:isM('acq')},
+      {k:'gi',l:'A közzétett árindex éves változása',u:'%',neg:1,s:'a NAV minden év március 31-ig teszi közzé',w:function(a){return a.m==='acq'&&a.gm==='idx'}},
       {k:'inv',l:'Értéknövelő beruházás',u:'m',w:isM('acq')},
       {k:'invy',l:'A beruházás éve',u:'év',w:isM('acq')},
       {k:'ov',l:'Hatósági érték (100%)',u:'m',w:isM('off')},
       {k:'ev',l:'Szakértői forgalmi érték (100%)',u:'m',w:isM('exp')},
       {k:'mand',l:'Az értékelés kötelező: a szerzési, továbbvezetett és hatósági érték egyike sem állapítható meg',t:'c',s:'ekkor a díj 50%-a (max. 2 M Ft) levonható (12. § (2) a), 20. § (5))',w:isM('exp')},
-      {k:'lt',l:'Fizetett helyi ingatlanadó',u:'mft',s:'a fekvés államában, éves'}
+      {k:'lt',l:'Külföldön fizetett ingatlanadó',u:'mft',s:'az ingatlan tulajdonjogát terhelő, a fekvés államában esedékes és megfizetett éves adó'}
     ],d:{m:'acq',gm:'3',cur:'EUR'},val:vReKulf},
     co_hu:{g:'Cég és vállalkozás',l:'Nem tőzsdei magyar társaság',ph:'pl. Kft. üzletrész',cls:'co',sh:1,f:coF(false),d:{fy:YEAR,disc:true},val:function(a){return vCo(a,false)}},
     co_kulf:{g:'Cég és vállalkozás',l:'Nem tőzsdei külföldi társaság',ph:'pl. osztrák GmbH',cls:'co',sh:1,cur:1,tr:1,f:coF(true),d:{fy:YEAR,disc:true,cur:'EUR',T:15},val:function(a){return vCo(a,true)}},
-    co_val:{g:'Cég és vállalkozás',l:'Magyar cégrészesedés – kiszámított érték (cégérték-kalkulátorból)',ph:'pl. Kft. üzletrész (kiszámított)',cls:'co',cur:1,f:amt('Számított érték az Ön hányadára','a cégérték-kalkulátor eredménye vagy független cégértékelés'),val:function(a){var x=vSimple(a,'15. § (3), 1. melléklet',0.1,0,'Kiszámított érték');x.vHu=x.v;return x}},
+    co_val:{g:'Cég és vállalkozás',l:'Magyar cégrészesedés – kiszámított érték (cégérték-kalkulátorból)',ph:'pl. Kft. üzletrész (kiszámított)',cls:'co',cur:1,f:amt('Számított érték az Ön hányadára','a cégérték-kalkulátor eredménye vagy független cégértékelés'),val:function(a){var x=vSimple(a,'15. § (3)–(7), 1. melléklet',0.1,0,'Kiszámított érték');x.vHu=x.v;return x}},
     ev:{g:'Cég és vállalkozás',l:'Egyéni vállalkozás (vállalkozói jövedelem szerint)',ph:'pl. egyéni vállalkozás',cls:'co',f:[
       {k:'st',l:'Nettó vállalkozási vagyon',u:'mft',rr:1},
       {k:'fy',l:'Az utolsó lezárt év',u:'év',rr:1},
@@ -253,12 +265,12 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     ],d:{fy:YEAR},val:vEv},
     listed:{g:'Pénzügyi vagyon',l:'Tőzsdei részvény',ph:'pl. OTP, Richter, külföldi részvények',cls:'fin',cur:1,f:[
       {k:'cl',l:'Érték a záróárfolyamon',u:'m',s:'az év utolsó kereskedési napján'},
-      {k:'avg',l:'Érték az átlagárfolyamon',u:'m',s:'a tárgyév utolsó 180 napjának forgalommal súlyozott átlaga; elhagyható (a 2026-os külön átlagár-választást a benyújtott javaslat elhagyta)'},
+      {k:'avg',l:'Érték az átlagárfolyamon',u:'m',s:'a tárgyév utolsó 180 napjának forgalommal súlyozott átlaga; csak akkor számít, ha a záróár ettől több mint 10%-kal eltér'},
       {k:'huco',l:'Magyar társaság részvénye',t:'c'}
     ],val:vListed},
     cash:{g:'Pénzügyi vagyon',l:'Bankszámla, betét, készpénz',ph:'pl. bankszámlák',cls:'fin',cur:1,f:amt('Záró egyenleg','december 31-én'),val:function(a){return vSimple(a,'25. § (1)',0,1,'Záró egyenleg / névérték')}},
-    bond:{g:'Pénzügyi vagyon',l:'Állampapír, kötvény',ph:'pl. MÁP Plusz',cls:'fin',cur:1,f:amt('Számított érték','tőzsdei: utolsó 20 kereskedési nap záróár-átlaga; nem forgalmazott: névérték'),val:function(a){return vSimple(a,'25. § (2)–(5), 39. § (2)',0.02,1,'20 napos záróár-átlag / névérték')}},
-    fund:{g:'Pénzügyi vagyon',l:'Befektetési alap, ETF',ph:'pl. befektetési alapok',cls:'fin',cur:1,f:amt('Érték nettó eszközértéken','december 31-i nettó eszközérték × darabszám'),val:function(a){return vSimple(a,'25. § (4)',0.1,1,'Nettó eszközérték')}},
+    bond:{g:'Pénzügyi vagyon',l:'Állampapír, kötvény',ph:'pl. MÁP Plusz',cls:'fin',cur:1,f:amt('Számított érték','tőzsdei: az utolsó 20 kereskedési nap záróár-átlaga; záróár hiányában és nem forgalmazott papírnál névérték'),val:function(a){var x=vSimple(a,'25. § (2)–(5), (14), 42. § (2)',0.02,1,'20 napos záróár-átlag / névérték');x.fl.push(['i','Ha a névérték nem tükrözi a nem forgalmazott kötvény piaci értékét, szakértő által megállapított szokásos piaci érték is alkalmazható. A 2026. tárgyévre a 20 napos átlag helyett a tárgyévi árfolyamok átlaga is választható.'+ref('25. § (14), 42. § (2)')]);return x}},
+    fund:{g:'Pénzügyi vagyon',l:'Befektetési alap, ETF',ph:'pl. befektetési alapok',cls:'fin',cur:1,f:amt('Érték nettó eszközértéken','a december 31-re a bevallásig közzétett vagy igazolt nettó eszközérték × darabszám'),val:function(a){return vSimple(a,'25. § (4)',0.1,1,'Nettó eszközérték')}},
     crypto:{g:'Pénzügyi vagyon',l:'Kriptoeszköz',ph:'pl. bitcoin',cls:'fin',cur:1,f:amt('Érték a platform záróárfolyamán'),val:function(a){return vSimple(a,'25. § (12)',0.3,1,'Platform záróárfolyam')}},
     metal:{g:'Pénzügyi vagyon',l:'Befektetési arany, ezüst',ph:'pl. aranyrúd',cls:'fin',cur:1,f:amt('Érték a referenciaáron','színfém × nemzetközi referenciaár'),val:function(a){return vSimple(a,'25. § (13)',0.1,1,'Referenciaár')}},
     ins:{g:'Pénzügyi vagyon',l:'Biztosítás visszavásárlási értéke',ph:'pl. unit-linked',cls:'fin',cur:1,f:amt('Visszavásárlási érték','a szerződő vagyonában'),val:function(a){return vSimple(a,'25. § (8)',0.03,0,'Visszavásárlási érték')}},
@@ -276,8 +288,8 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
       {k:'uft',l:'Hátralévő időtartam',u:'év',w:function(a){return a.ufm==='term'}},
       {k:'hup',l:'Magyarországi ingatlanon áll fenn',t:'c'}
     ],d:{ufm:'life',hup:true},val:vUf},
-    mrp:{g:'Jogok és egyéb',l:'MRP-részesedés',ph:'pl. munkavállalói résztulajdonosi program',cls:'oth',f:[{k:'am',l:'A részesedés értéke',u:'mft'},{k:'spec',l:'Különleges MRP (nem a „sima” MRP)',t:'c'}],val:vMrp},
-    other:{g:'Jogok és egyéb',l:'Egyéb vagyonelem (szokásos piaci érték)',ph:'pl. önkéntes pénztári számla',cls:'oth',cur:1,f:amt('Szokásos piaci érték','a törvény által nem nevesített elem: 13. §'),val:function(a){return vSimple(a,'13. §',0.15,0,'Szokásos piaci érték')}}
+    mrp:{g:'Jogok és egyéb',l:'MRP-részesedés',ph:'pl. munkavállalói résztulajdonosi program',cls:'oth',f:[{k:'am',l:'A részesedés értéke',u:'mft',s:'a szervezet tartozásokkal csökkentett vagyonából a befizetések arányában Önre jutó rész'},{k:'spec',l:'Különleges MRP (nem a „sima” MRP)',t:'c'}],val:vMrp},
+    other:{g:'Jogok és egyéb',l:'Egyéb vagyonelem (szokásos piaci érték)',ph:'pl. önkéntes pénztári számla',cls:'oth',cur:1,f:amt('Szokásos piaci érték','a törvény által nem nevesített elem: 13. §'),val:function(a){var x=vSimple(a,'13. §',0.15,0,'Szokásos piaci érték');x.fl.push(['i','Ha a törvény az elemre nem ad értékelési módszert, a tárgyév utolsó napját követő 3 hónapon belül (2027. március 31-ig) kérhető a NAV-tól az értékelési módszer egyeztetése; díja eljárásonként 100 000 Ft, amely az adóból levonható. Szakértő nélkül alkalmazott szokásos piaci értéknél a NAV magasabb értéke után sem jár bírság és pótlék.'+ref('33. §, 31. § (3)')]);return x}}
   };
   var COMMON=[['own'],['reg'],['alloc'],['sh'],['cur'],['name'],['tr'],['col']];
 
@@ -301,21 +313,29 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
       if(!y) fl.push(['w','Adja meg az ügylet évét.']);
       else if(y<YEAR-9) fl.push(['c','Az ügylet több mint 10 éve volt: indexált érték nem alkalmazható, NAV-modell vagy szakértői érték kell.'+ref('19. § (1) b)')]);
       else if(y>=YEAR) fl.push(['w','Idei ügyletnél az ügyleti érték indexálás nélkül alkalmazandó.'+ref('21. § (1)')]);
-      fl.push(['i','A végleges indexált értéket a NAV kalkulátorával kell számolni '+(kind==='lak'?'(MNB-lakásárindex)':kind==='fold'?'(KSH termőföldár)':'(KSH-árindex)')+'; itt becsült éves változással számolunk; az indexált értéket ezer forintra kerekítve kell megállapítani.'+ref('19. § (4), (7)')]);
-      if(kind==='fold') fl.push(['i','Termőföld csak szántó, rét, legelő, szőlő, gyümölcsös vagy erdő művelési ágban indexálható, és csak ha a művelési ág az ügylet óta nem változott; egyébként NAV-modell vagy szakértői érték kell.'+ref('2. mell. 3.2., 3.6.')]);
+      fl.push(['i','A végleges indexált értéket a NAV kalkulátorával kell számolni '+(kind==='lak'?'(MNB-lakásárindex; záró ármutató a 2027. január 31-ig közzétett legutolsó index)':kind==='fold'?'(a KSH országos, hektáronkénti éves termőföld-átlagára; rétnél és legelőnél a gyepé)':'(KSH-árindex)')+'; itt becsült éves változással számolunk; az indexált értéket ezer forintra kerekítve kell megállapítani.'+ref(kind==='lak'?'19. § (4), (7), 2. mell. 2.2.':kind==='fold'?'19. § (4), (7), 2. mell. 3.1.–3.3.':'19. § (4)–(5), (7)')]);
+      if(kind==='fold') fl.push(['i','Termőföld ügyleti értéke nem indexálható, ha a művelési ág az ügylet óta megváltozott, vagy ha a KSH-adat az ügylet évére vagy a záró évre a fordulónapig nem áll rendelkezésre; ilyenkor a KSH megyei átlagára (legfeljebb 20 M Ft-ig), hirdetési ár vagy szakértői érték alkalmazható.'+ref('2. mell. 3.4.–3.5., 21. § (4)–(6)')]);
       if(kind==='egy'||kind==='udulo') fl.push(['i','Nem lakás és nem termőföld: az indexálás a KSH ingatlantípusra alkalmazható éves árindexével, a NAV kalkulátorával történik (a 2. melléklet MNB-, illetve KSH-termőföld-indexe itt nem alkalmazható).'+ref('19. § (4)–(5), 2. mell. 1.4.')]);
     }
     else if(m==='model'){V=n(a.mv);unc=0.15;meth='NAV tömeges modell / becsült érték';rf='19. § (1) c), 21. § (3), 22. §';st.push('NAV-modell vagy becsült piaci érték: '+M(V));
-      fl.push(['i','A NAV-modell ott alkalmazandó, ahol nincs 10 éven belüli ügyleti érték; lakásra, üdülőre, telekre és felépítmény nélküli mezőgazdasági ingatlanra létezik. Helyette független szakértői érték is választható, ami bírságvédelmet ad; valós adatokkal használt modellnél a NAV csak az adatok valótlanságának bizonyításával térhet el.'+ref('5. § 31. pont, 21. § (3)–(4), 31. § (2), (4)')])}
-    else{V=n(a.ev);unc=0.05;meth='Független szakértői forgalmi érték';rf='21. § (4), 23. §';st.push('Szakértői forgalmi érték: '+M(V));
-      if(V>=500) fl.push(['w',kind==='fold'?'500 M Ft-ot elérő (kiemelt értékű) termőföldet termőföld-értékbecslő igazságügyi szakértő értékelhet, legalább két módszerrel.'+ref('23. § (1) b), (11)'):'500 M Ft-ot elérő (kiemelt értékű) ingatlant csak igazságügyi ingatlanforgalmi szakértő értékelhet, legalább két módszerrel.'+ref('23. § (3), (11)')]);
-      fl.push(['i','Az értékelésnek a tárgyév utolsó napjára kell szólnia; legfeljebb 12 hónappal korábbi értéknap is elfogadható, ha azóta nem volt lényeges változás; 10 évig a NAV kalkulátorával indexálható.'+ref('23. § (8)–(9)')]);
-      fl.push(['i','Szabályszerű szakértői értéknél a NAV magasabb értéke után sem jár bírság és pótlék.'+ref('31. § (2)–(3)')]);
-      fl.push(['i',a.mand?'Kötelezően igénybe vett értékelés: díjának 50%-a (legfeljebb 2 M Ft, áfával) levonható az adóból – írja be az 5. pontban.'+ref('12. § (2) a), 21. § (4)'):'Ha az ingatlanra van ügyleti, indexált vagy NAV-modell szerinti érték, a szakértő önként választott, és díja nem vonható le: a levonás csak a kötelezően igénybe vett értékelőre jár. Ha nincs ilyen érték, jelölje be a fenti négyzetet.'+ref('12. § (2) a), 21. § (4)')]);
-      fl.push(['w','Ha a fordulónapot megelőző 12 hónapban adásvétel vagy öröklés történt, a szakértői érték csak kivételesen, az ügylet sajátos körülményeinek igazolásával alkalmazható az ügyleti érték helyett.'+ref('21. § (4)')])}
-    if(a.chg&&(m==='tx12'||m==='idx')) fl.push(['c',m==='tx12'?'Lényeges állapotváltozás után az ügyleti érték nem alkalmazható: szakértői forgalmi érték kell.'+ref('21. § (1)'):'Lényeges állapotváltozás után az indexált érték nem alkalmazható: a NAV-modell szerinti érték, ennek hiányában szakértői forgalmi érték kell.'+ref('19. § (3), 21. § (3)–(4)')]);
+      fl.push(['i','A NAV-modell ott alkalmazandó, ahol sem 12 hónapon belüli ügyleti, sem 10 éven belüli indexált érték nincs; lakásra, üdülőre és telekre készül (termőföldre és más ingatlanra nem). Az ingatlan december 31-i állapotát az adózó által megadott jellemzők alapján értékeli; helyette független szakértői érték is választható. Jogszerűen használt modellnél a NAV csak akkor térhet el, ha bizonyítja, hogy az adózó nem a valós paramétereket adta meg.'+ref('5. § 31. pont, 21. § (3), (7), 22. § (3), 31. § (5)')])}
+    else if(m==='ksh'){V=n(a.kv);unc=0.05;meth='KSH megyei földforgalmi átlagár';rf='21. § (4), 19. § (2) e)';st.push('KSH megyei, művelési ág szerinti hektárár × terület: '+M(V));
+      fl.push(['i','Csak felépítmény nélküli, szántó, rét vagy legelő (gyep) művelési ágú termőföldre, és csak akkor, ha sem ügyleti, sem indexált érték nem állapítható meg; az így értékelt földek együttes értéke nem haladhatja meg a 20 M Ft-ot.'+ref('21. § (4)')]);
+      if(V*shareOf(a)>RULES.SIMPLE_RE) fl.push(['c','A KSH-átlagáras érték meghaladja a 20 M Ft-os korlátot: ez a módszer nem alkalmazható, szakértői forgalmi érték kell (díjának fele levonható).'+ref('21. § (4), (6), 12. § (2) a)')])}
+    else if(m==='ads'){V=n(a.adv);unc=0.10;meth='Összehasonlító hirdetési kínálati árak (szakértő nélkül)';rf='21. § (5), (9), 19. § (2) f)';st.push('Hirdetési kínálati árak alapján megállapított érték: '+M(V));
+      fl.push(['i','Csak lakásnak nem minősülő ingatlanra, ha az érték ügyleti, indexált vagy NAV-modell (termőföldnél KSH-átlagár) alapján nem állapítható meg, és legfeljebb 20 M Ft-ig (tulajdoni hányadnál annak arányos részéig). A felhasznált hirdetéseket (ár, közzététel időpontja, forrás) és a számítást az elévülésig meg kell őrizni.'+ref('21. § (5), (9)')]);
+      if(V>RULES.SIMPLE_RE) fl.push(['c','Az így megállapított érték meghaladja a 20 M Ft-ot: szakértő nélküli hirdetési áras értékelés nem alkalmazható, szakértői forgalmi érték kell (díjának fele levonható).'+ref('21. § (5)–(6), 12. § (2) a)')])}
+    else{V=n(a.ev);unc=0.05;meth='Független szakértői forgalmi érték';rf='21. § (6)–(8), 23. §, 36. §';st.push('Szakértői forgalmi érték: '+M(V));
+      if(V>=500) fl.push(['w',kind==='fold'?'500 M Ft-ot elérő (kiemelt értékű) ingatlan forgalmi értékét legalább két módszerrel kell meghatározni; termőföldet termőföld-értékbecslő igazságügyi szakértő értékelhet.'+ref('36. § (1) b), 23. § (5), (7)'):'500 M Ft-ot elérő (kiemelt értékű) ingatlant csak igazságügyi ingatlanforgalmi szakértő értékelhet, legalább két módszerrel.'+ref('23. § (1), (5), (7)')]);
+      fl.push(['i','Az értékelő a NAV honlapján közzétett nyilvántartásban szereplő, az adóalanytól független szakértő lehet. Az értékelésnek a tárgyév utolsó napjára kell szólnia; legfeljebb 12 hónappal korábbi értéknap is elfogadható, ha azóta nem volt lényeges változás; a korábbi (legfeljebb 10 éves) szakértői érték a NAV kalkulátorával indexálható.'+ref('36. § (1), (5)–(6), 23. § (2)–(3)')]);
+      fl.push(['i','Szabályszerű szakértői értéknél a NAV magasabb értéke után sem jár adóbírság és késedelmi pótlék (az adókülönbözetet meg kell fizetni).'+ref('31. § (2), (4)')]);
+      fl.push(['i',a.mand?'Kötelezően igénybe vett értékelés: díjának 50%-a (legfeljebb 2 M Ft, áfával; ugyanazon díj alapján csak egyszer) levonható az adóból – írja be az 5. pontban.'+ref('12. § (2) a), 21. § (6)'):'Ha az ingatlanra van ügyleti, indexált vagy NAV-modell szerinti érték (vagy alkalmazható a 20 M Ft-os egyszerűsített módszer), a szakértő önként választott, és díja nem vonható le: a levonás csak a kötelezően igénybe vett értékelőre jár. Ha egyik sem áll rendelkezésre, jelölje be a fenti négyzetet.'+ref('12. § (2) a), 21. § (6)–(7)')]);
+      fl.push(['w','Ha a fordulónapot megelőző 12 hónapban adásvétel vagy öröklés történt, a szakértői érték csak kivételesen, az ügylet sajátos körülményeinek igazolásával alkalmazható az ügyleti érték helyett; az ügyleti, indexált vagy NAV-modell szerinti értéktől 20%-ot meghaladó eltérést az értékbecslésnek részletesen indokolnia kell.'+ref('21. § (7)–(8)')])}
+    if(a.chg&&(m==='tx12'||m==='idx')) fl.push(['c',m==='tx12'?'Lényeges állapotváltozás után az ügyleti érték nem alkalmazható: szakértői forgalmi érték kell.'+ref('21. § (1)'):'Lényeges állapotváltozás után az indexált érték nem alkalmazható: a NAV-modell szerinti érték, ennek hiányában (nem lakásnál 20 M Ft-ig hirdetési ár, egyébként) szakértői forgalmi érték kell.'+ref('19. § (3), 21. § (3)–(6)')]);
     var sh=shareOf(a),v=V*sh;if(sh!==1) st.push('Tulajdoni hányad '+P(sh*100)+': '+M(v));
-    if(a.uf){var u=itv72(V,a.ufm,n(a.ufa),n(a.uft)),d=Math.min(v,u.v*sh);v-=d;st.push('Haszonélvezet levonása: − '+M(d)+' ('+u.t+')');rf+=', 26. § (5)';
+    if(a.uf&&a.ufinh){var up=has(a.ufsh)?pct(a.ufsh):1,ex=v*up;v-=ex;st.push('Öröklés alapján létrejött haszonélvezettel terhelt hányad ('+P(up*100)+') kimarad a tulajdonos adóalapjából: − '+M(ex));rf+=', 26. § (6)–(7)';
+      fl.push(['i','A kedvezmény a haszonélvezet fennállásáig, csak a terhelt tulajdoni hányadra él, a törvény hatálybalépése előtt keletkezett haszonélvezetre is. A haszonélvező a jog értéke után adózik (ha Ön a haszonélvező, „Haszonélvezeti vagy használati jog” elemként vegye fel).'+ref('26. § (6)–(7)')])}
+    else if(a.uf){var u=itv72(V,a.ufm,n(a.ufa),n(a.uft)),d=Math.min(v,u.v*sh);v-=d;st.push('Haszonélvezet levonása: − '+M(d)+' ('+u.t+')');rf+=', 26. § (5)';
       if(a.ufm!=='term'&&!has(a.ufa)) fl.push(['w','Adja meg a haszonélvező életkorát.']);
       if(a.ufm==='term'&&!has(a.uft)) fl.push(['w','Adja meg a jog hátralévő időtartamát.']);
       fl.push(['i','A jog értéke akkor vonható le, ha a számított érték a jog figyelmen kívül hagyásával készült (pl. a jogot az ügylet után alapították, vagy NAV-modell).'+ref('26. § (5)')])}
@@ -327,12 +347,13 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
       var g=a.gm==='idx'?n(a.gi)/100:0.03,y=Math.round(n(a.ay)),yrs=y?Math.max(0,YEAR-y):0,b=n(a.av)*r;
       V=fin(b*Math.pow(1+g,yrs));meth='Szerzési érték továbbvezetve ('+(a.gm==='idx'?'helyi index':'évi 3%')+')';rf='20. § (1)–(3)';
       st.push('Szerzési érték: '+curTxt(n(a.av),a.cur,r));
-      st.push('Továbbvezetés '+yrs+' évre '+(a.gm==='idx'?'('+P(g*100)+'/év)':'(3%/év)')+': '+M(V));
+      st.push('Továbbvezetés '+yrs+' évre '+(a.gm==='idx'?'(közzétett index, '+P(g*100)+'/év)':'(index hiányában 3%/év)')+': '+M(V));
       if(n(a.inv)){var iy=has(a.invy)?Math.round(n(a.invy)):YEAR,iv=fin(n(a.inv)*r*Math.pow(1+g,Math.max(0,YEAR-iy)));V+=iv;st.push('Értéknövelő beruházás ('+iy+'): + '+M(iv))}
       if(!y) fl.push(['w','Adja meg a szerzés évét.']);
-      fl.push(['i','Ha az ingatlan valós értéke alacsonyabb a továbbvezetett értéknél, helyi szakértői értékkel igazolható.'+ref('20. § (6)')]);
+      fl.push(['i','Az előző évi értéket a NAV honlapján közzétett, a fekvés állama szerinti hivatalos ingatlanárindexszel kell módosítani; évi 3% csak akkor alkalmazható, ha az adott államra és ingatlantípusra nincs közzétett index (a NAV minden év március 31-ig teszi közzé, és kalkulátort működtet).'+ref('20. § (2), (7)–(8)')]);
+      fl.push(['i','A továbbvezetett érték helyett a fekvés állama szerint jogosult értékelő forgalmi értéke is választható; a szerzés évében az ügyleti értéktől csak kivételesen, az ügylet sajátos körülményeinek igazolásával lehet eltérni.'+ref('20. § (6), 36. § (2)')]);
     } else if(m==='off'){V=n(a.ov)*r;unc=0.05;meth='Helyi hatósági érték';rf='20. § (4)';st.push('Hatósági érték: '+curTxt(n(a.ov),a.cur,r))}
-    else{V=n(a.ev)*r;unc=0.05;meth='Helyi szakértői forgalmi érték';rf='20. § (5)–(6), 23. § (2)';st.push('Szakértői érték: '+curTxt(n(a.ev),a.cur,r));
+    else{V=n(a.ev)*r;unc=0.05;meth='Helyi szakértői forgalmi érték';rf='20. § (5)–(6), 23. §, 36. § (2)';st.push('Szakértői érték: '+curTxt(n(a.ev),a.cur,r));
       fl.push(['i',a.mand?'Kötelezően igénybe vett értékelés: díjának 50%-a (legfeljebb 2 M Ft) levonható az adóból.'+ref('12. § (2) a), 20. § (5)'):'Ha a szerzési vagy hatósági érték megállapítható, a szakértői érték a 20. § (6) szerinti választás, és a díj nem vonható le; ha egyik sem, jelölje be a fenti négyzetet.'+ref('12. § (2) a), 20. § (5)–(6)')])}
     var sh=shareOf(a),v=V*sh;if(sh!==1) st.push('Tulajdoni hányad '+P(sh*100)+': '+M(v));
     if(a.cur&&a.cur!=='HUF') fl.push(['i','Az átszámítás az MNB december 31-i hivatalos árfolyamán történik.'+ref('14. §')]);
@@ -344,20 +365,20 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     var ae=['ae1','ae2','ae3'].filter(function(k){return has(a[k])}).map(function(k){return n(a[k])*r});
     var Tc=kulf&&has(a.T)&&n(a.T)>0?n(a.T)/100:RULES.CAP_RATE;
     var avg=ae.length?ae.reduce(sum,0)/ae.length:0,STa=ST<0?0:ST;
-    if(ST<0) st.push((ev?'Negatív nettó vállalkozási vagyon ':'Negatív saját tőke ')+M(ST)+' → nullának tekintendő, a hozamértéket nem csökkenti (1. mell. V. a))');
+    if(ST<0) st.push((ev?'Negatív nettó vállalkozási vagyon ':'Negatív saját tőke ')+M(ST)+' → nullának tekintendő, a hozamértéket nem csökkenti (1. mell. 5. a))');
     if(ST>RULES.HIDDEN_ST){var hr=Math.max(0,RT-DT);STa=ST+hr;st.push((ev?'Nettó vállalkozási vagyon ':'Saját tőke ')+M(ST)+' > 500 M Ft → + rejtett tartalék ('+M(RT)+' − halasztott adó '+M(DT)+(has(a.dtl)?'':' [becslés hiányában a rejtett tartalék 15%-a, 5. § 15. pont]')+') = '+M(STa));
-      if(!has(a.rt)) fl.push(['w','500 M Ft feletti '+(ev?'nettó vállalkozási vagyonnál':'saját tőkénél')+' a rejtett tartalékkal növelt érték számít: adja meg a befektetett ingatlanok, részesedések és értékpapírok piaci és könyv szerinti értékének különbözetét.'+ref('1. melléklet IV. b)–c)')])}
-    else st.push((ev?'Nettó vállalkozási vagyon: ':'Saját tőke: ')+M(ST));
+      if(!has(a.rt)) fl.push(['w','500 M Ft feletti '+(ev?'nettó vállalkozási vagyonnál':'saját tőkénél')+' a rejtett tartalékkal növelt érték számít: adja meg a befektetett ingatlanok, részesedések és értékpapírok piaci és könyv szerinti értékének különbözetét.'+ref(ev?'16. § (1) a), 1. melléklet 4. c)':'1. melléklet 4. a), c)')])}
+    else st.push((ev?'Nettó vállalkozási vagyon: ':'Saját tőke: ')+M(ST)+(!ev&&ST>0?' (legfeljebb 500 M Ft: választás szerint rejtett tartalék nélkül, 1. mell. 4. b))':''));
     if(DIV>0){STa=Math.max(0,STa-DIV);st.push('Mérlegfordulónap után jóváhagyott osztalék: − '+M(DIV)+' → '+M(STa))}
-    var H=avg<0?0:avg/Tc,mode='I. pont';
+    var H=avg<0?0:avg/Tc,mode='1. pont';
     if(!ae.length) fl.push(['w','Adjon meg legalább egy lezárt év adózott eredményét.']);
     st.push('Átlagos adózott eredmény '+M(avg)+(ae.length&&ae.length<3?' ('+ae.length+' év adatából)':'')+(avg<0?' negatív → H = 0':' → H = '+M(avg)+' ÷ '+f1.format(Tc*100)+'% = '+M(H)));
     var fy=fyOf(a),fd=has(a.fd)?Math.round(n(a.fd)):0,V100;
     if(a.simp&&!ev&&ST<=100){V100=Math.max(0,ST);mode='egyszerűsített (saját tőke)';st.push('Egyszerűsített értékelés (ST ≤ 100 M Ft): V = a beszámoló szerinti saját tőke = '+M(V100)+' (15. § (9))')}
-    else if(a.hold&&!ev){V100=STa;mode='II. pont (holding)';st.push('Holding: V = ST = '+M(V100))}
+    else if(a.hold&&!ev){V100=STa;mode='2. pont (holding)';st.push('Holding: V = (rejtett tartalékkal és osztalékkal korrigált) ST = '+M(V100));fl.push(['i','A holdingszabály nem alkalmazható, ha a holding anyavállalatként összevont (konszolidált) éves beszámolót is készít: ekkor az 1. pont szerinti képlet a konszolidált adatokkal számolandó, a kisebbségi (nem ellenőrző) részesedésre jutó tőke és eredmény nélkül.'+ref('1. melléklet 2., 7.–8.')])}
     else{
-      if(fd&&fy-fd<=2&&fy-fd>=0){if(ST<=RULES.HIDDEN_ST&&!(H>0.25*ST)){H=0;mode='III. pont (induló cég)';st.push('Alapítás '+fd+', beszámoló '+fy+' → induló időszak, H = 0')}
-        else fl.push(['i','Jogelőd nélkül alapított cég, de az induló kedvezmény nem jár, mert '+(ST>RULES.HIDDEN_ST?'a saját tőke meghaladja az 500 M Ft-ot':'a hozamérték meghaladja a saját tőke 25%-át')+'.'+ref('1. melléklet III.')])}
+      if(fd&&fy-fd<=2&&fy-fd>=0){if(ST<=RULES.HIDDEN_ST&&!(H>0.25*ST)){H=0;mode='3. pont (induló cég)';st.push('Alapítás '+fd+', beszámoló '+fy+' → induló időszak, H = 0 (választható)')}
+        else fl.push(['i','Jogelőd nélkül alapított cég, de az induló kedvezmény nem jár, mert '+(ST>RULES.HIDDEN_ST?'a saját tőke meghaladja az 500 M Ft-ot':'a hozamérték meghaladja a saját tőke 25%-át')+'.'+ref('1. melléklet 3.')])}
       V100=(STa+2*H)/3;st.push('V = ('+M(STa)+' + 2 × '+M(H)+') ÷ 3 = '+M(V100));
     }
     return {r:r,st:st,fl:fl,rf:rf,ST:ST,V100:fin(V100),mode:mode,fy:fy};
@@ -365,25 +386,28 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
   function vCo(a,kulf){
     var c=coCore(a,kulf,false),st=c.st,fl=c.fl,rf=c.rf,V100=c.V100,meth='Törvényi képlet, '+c.mode,r=c.r;
     if(a.tx&&!(n(a.txv)>0)) fl.push(['w','Adja meg a tranzakciós értéket (100%-ra vetítve), különben a képlet szerinti érték számít.']);
-    if(a.tx&&n(a.txv)>0){V100=n(a.txv)*r;meth='Tranzakciós ár';st.push('Független felek közötti, 10% feletti eladás ára (100%-ra): '+M(V100));rf+=', V. e)'}
+    if(a.tx&&n(a.txv)>0){V100=n(a.txv)*r;meth='Tranzakciós ár';st.push('Független felek közötti, 10% feletti eladás ára (100%-ra): '+M(V100));rf+=', 5. e)'}
     var q=shareOf(a),v=V100*q,disc=0;
     if(q!==1) st.push('Tulajdoni hányad '+P(q*100)+': '+M(v));
     var qt=qtOf(a);
     var discOK=!a.simp&&!(a.tx&&n(a.txv)>0);
-    if(q>0&&qt<0.5&&a.disc&&!discOK) fl.push(['i','Kisebbségi diszkont csak az 1. melléklet I–III. pontja szerinti értékre alkalmazható – az egyszerűsített (15. § (9)) és a tranzakciós áron alapuló (V. e)) értéknél nem.'+ref('1. mell. V. d)')]);
-    if(q>0&&qt<0.5&&a.disc&&discOK){disc=qt>=0.33?0.25:0.30;v*=1-disc;st.push('Kisebbségi diszkont − '+f0.format(disc*100)+'% (közvetlen + közvetett + közeli hozzátartozói hányad '+P(qt*100)+'; a 33%-os küszöböt az összeszámított hányadra mérjük): '+M(v));rf+=', V. d)'}
-    else if(q>0&&qt<0.5&&discOK) fl.push(['i','50% alatti (közvetlen + közvetett + közeli hozzátartozói) részesedésnél '+(qt>=0.33?'25':'30')+'%-os kisebbségi diszkont választható.'+ref('1. melléklet V. d)')]);
-    else if(q>0&&q<0.5&&qt>=0.5) fl.push(['i','A közvetett és a közeli hozzátartozói hányaddal együtt a részesedés eléri az 50%-ot, ezért kisebbségi diszkont nem alkalmazható (a benyújtott javaslat a Ptk. szerinti közeli hozzátartozók részesedését összeszámítja; az élettársét nem).'+ref('1. mell. V. d)')]);
+    if(q>0&&qt<0.5&&a.disc&&!discOK) fl.push(['i','Kisebbségi diszkont csak az 1. melléklet 1–3. pontja szerinti értékre alkalmazható – az egyszerűsített (15. § (9)) és a tranzakciós áron alapuló (5. e)) értéknél nem.'+ref('1. mell. 5. d)')]);
+    if(q>0&&qt<0.5&&a.disc&&discOK){disc=qt>=0.33?0.25:0.30;v*=1-disc;st.push('Kisebbségi diszkont − '+f0.format(disc*100)+'% (közvetlen + közvetett + közeli hozzátartozói hányad '+P(qt*100)+'; a 33%-os küszöböt az összeszámított hányadra mérjük): '+M(v));rf+=', 5. d)'}
+    else if(q>0&&qt<0.5&&discOK) fl.push(['i','50% alatti (közvetlen + közvetett + közeli hozzátartozói) részesedésnél '+(qt>=0.33?'25':'30')+'%-os kisebbségi diszkont választható.'+ref('1. melléklet 5. d)')]);
+    else if(q>0&&q<0.5&&qt>=0.5) fl.push(['i','A közvetett és a közeli hozzátartozói hányaddal együtt a részesedés eléri az 50%-ot, ezért kisebbségi diszkont nem alkalmazható (a Ptk. szerinti közeli hozzátartozók közvetlen és közvetett hányadát össze kell számítani; az élettársét nem).'+ref('1. mell. 5. d)')]);
     if(!a.simp&&!a.hold&&!a.val&&!a.tx&&has(a.st)&&c.ST*r<=100) fl.push(['i','Legfeljebb 100 M Ft saját tőkénél a képlet helyett választható az egyszerűsített értékelés: a saját tőke tulajdoni hányadra jutó része.'+ref('15. § (9)')]);
-    if(a.val){v=n(a.vv)*r;meth='Független cégértékelés';st=['Független cégértékelés (legalább két módszer): '+M(v)];rf='15. § (4)–(7)'}
-    if(kulf) fl.push(['i','Nem a magyar számviteli törvény szerinti beszámolónál saját tőke = eszközök és kötelezettségek különbözete (nettó eszközérték), adózott eredmény = a bevételek és ráfordítások jövedelemadóval csökkentett különbözete.'+ref('1. mell. IV. d)')]);
-    if(kulf&&c.ST>RULES.HIDDEN_ST&&!has(a.rt)&&!a.val) fl.push(['c','Külföldi társaságnál, ha a rejtett tartalék adatai nem állnak rendelkezésre, független cégértékelés kötelező.'+ref('15. § (8)')]);
-    if(!kulf&&c.ST>RULES.HIDDEN_ST) fl.push(['i','Az 500 M Ft feletti saját tőkéjű belföldi társaság a tulajdonos kérésére közli a rejtett tartalék adatait; könyvvizsgálói felülvizsgálat nem szükséges, ha a piaci értéket a törvény szerinti számítással állapítják meg.'+ref('34. § (1)–(2), 1. mell. IV. c)')]);
-    if(c.fy>=YEAR&&!a.val&&!a.tx) fl.push(['i','A 2026-os adóhoz a bevalláskor elérhető utolsó lezárt beszámoló számít – naptári üzleti évnél már a 2026-os. A 2026-os eredmény és osztalékdöntés tehát még alakítja az értéket.'+ref('5. § 40. pont')]);
+    if(a.val){v=n(a.vv)*r;meth='Független cégértékelés';st=['Független cégértékelés (legalább két módszer): '+M(v)];rf='15. § (4)–(7)';
+      fl.push(['i','Cégértékelés csak hiányzó beszámolóadat, a működési körülmények jelentős változása vagy külön szerződéses jogok (pl. eltérő jogokat biztosító részesedés, részvényesi megállapodás, opció) esetén alkalmazható; az értékelő cégértékelési bevétele a megelőző három üzleti évből legalább kettőben meghaladta a 125 M Ft-ot, vagy az összbevétele 25%-át, de legalább 25 M Ft-ot, és megfeleléséről nyilatkoznia kell.'+ref('15. § (4)–(7)')])}
+    if(a.inno){if(n(a.cost)>0){v=n(a.cost)*r;meth='Bekerülési (szerzési) érték';st=['Bekerülési (szerzési) érték: '+M(v)];rf='15. § (10)–(11), 5. § 19. pont'}else fl.push(['w','Adja meg a részesedés bekerülési (szerzési) értékét, különben a képlet szerinti érték számít.']);
+      fl.push(['i','Innovatív növekedési társaság: elsődlegesen új vagy jelentősen továbbfejlesztett terméket, szolgáltatást, folyamatot fejleszt; kockázati tőkealap (vagy EU/EGT/OECD-beli felügyelt kollektív befektetési forma) tőkeemeléssel legalább 500 M Ft-ot fizetett be, és december 31-én is tulajdonos; a költségek legalább 50%-a fejlesztés; osztalékot még nem fizetett, tőkekivonás nem volt. Egyéb társaságnál a bekerülési érték csak akkor alkalmazható, ha sem a képlet, sem a cégértékelés nem alkalmazható az adózónak fel nem róható okból.'+ref('5. § 19. pont, 15. § (10)–(11)')])}
+    if(kulf) fl.push(['i','Nem a magyar számviteli törvény szerinti beszámolónál saját tőke = eszközök és kötelezettségek különbözete (nettó eszközérték), adózott eredmény = a bevételek és ráfordítások jövedelemadóval csökkentett különbözete.'+ref('1. mell. 4. d)')]);
+    if(kulf&&c.ST>RULES.HIDDEN_ST&&!has(a.rt)&&!a.val&&!a.inno) fl.push(['c','Külföldi társaságnál, ha a rejtett tartalék megállapításához szükséges adatok (a társaság tulajdonosoknak küldött adatszolgáltatása) nem állnak rendelkezésre, független cégértékelés kötelező.'+ref('15. § (8), 35. § (3)')]);
+    if(!kulf&&c.ST>RULES.HIDDEN_ST) fl.push(['i','Az 500 M Ft feletti saját tőkéjű belföldi társaság a beszámoló elfogadását követő 30 napon belül – ha legalább egy tulajdonos kéri – közli a rejtett tartalék adatait a tulajdonosokkal és a NAV-val; könyvvizsgálói felülvizsgálat nem szükséges, ha a piaci értéket a törvény szerinti értékeléssel állapítják meg.'+ref('35. § (1)–(2), 1. mell. 4. c)')]);
+    if(c.fy>=YEAR&&!a.val&&!a.tx&&!a.inno) fl.push(['i','A 2026-os adóhoz a bevallás elkészítésekor rendelkezésre álló legutolsó üzleti évi beszámoló számít – naptári üzleti évnél már a 2026-os. A 2026-os eredmény és osztalékdöntés tehát még alakítja az értéket.'+ref('5. § 41. pont')]);
     var hd=kulf&&a.ivt&&has(a.hdebt)?Math.min(n(a.hre)*r,n(a.hdebt)*r):0,vHu=kulf?(a.ivt&&has(a.hre)?Math.max(0,n(a.hre)*r-hd)*q:0):v;
     if(kulf&&!a.ivt) fl.push(['i','Külföldi illetőségű adóalanynál a külföldi társaság részesedése csak akkor adóköteles, ha a társaság belföldi ingatlanvagyonnal rendelkező társaság (Itv. 102. § (1) o)); belföldi illetőségűnél a teljes számított érték adóköteles.'+ref('7. § (2) d), 5. § 5. pont, 18. §')]);
     if(kulf&&a.ivt&&has(a.hre)) st.push('Külföldi illetőségűnél: belföldi ingatlanok '+M(n(a.hre)*r)+(hd?' − kapcsolódó tartozás '+M(hd):'')+' × '+P(q*100)+' = '+M(vHu)+' (18. §)');
-    var unc=(a.val||a.tx)?0.03:(c.fy>=YEAR?0.10:0.02);
+    var unc=(a.val||a.tx||a.inno)?0.03:(c.fy>=YEAR?0.10:0.02);
     return {v:Math.max(0,fin(v)),vHu:Math.max(0,fin(vHu)),inc:true,liq:0,cls:'co',unc:unc,st:st,ref:rf,cr:0,fl:fl,meth:meth,tr:kulf?1:0};
   }
   function vEv(a){
@@ -404,13 +428,13 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     return {v:v,vHu:0,inc:inc,why:'személyes használati tárgy, '+what+' '+lim+' M Ft-os értékhatár alatt (9. § (3))',liq:0,cls:'mov',unc:0.2,st:['Szokásos piaci érték: '+curTxt(n(a.am),a.cur,r)+(inc?(a.biz&&v<=lim?' – vállalkozásban használt, teljes értéken (9. § (4))':''):' – értékhatár alatt, nem adóköteles')],ref:'9. § (3)–(4), 24. §',cr:nn(a.gt),fl:inc&&!a.biz?[['i','Ingóságnál az elsődleges érték a 12 hónapon belüli vételár, majd összehasonlító ár, végül piaci biztosítási érték; szakértői érték választható.'+ref('24. § (2)–(3)')]]:[],meth:'Szokásos piaci érték'}}
   function vUf(a){var u=itv72(n(a.pv),a.ufm,n(a.ufa),n(a.uft)),fl=[];if(a.ufm!=='term'&&!has(a.ufa)) fl.push(['w','Adja meg az életkorát.']);
     return {v:u.v,vHu:a.hup?u.v:0,inc:true,liq:0,cls:'oth',unc:0.1,st:['Terhelt vagyonelem '+M(n(a.pv))+' → '+u.t+' = '+M(u.v)],ref:'26. § (1)–(2), Itv. 72. §',cr:0,fl:fl,meth:'Illetéktörvény 72. § szerinti érték'}}
-  function vMrp(a){var v=n(a.am);return {v:v,vHu:0,inc:!!a.spec,why:'nem különleges MRP – nem kell figyelembe venni (9. § (5))',liq:0,cls:'oth',unc:0.1,st:['Részesedés értéke: '+M(v)+(a.spec?'':' – sima MRP, kimarad')],ref:'9. § (5), 17. § (9)',cr:0,fl:[],meth:'MRP'}}
+  function vMrp(a){var v=n(a.am);return {v:v,vHu:0,inc:!!a.spec,why:'nem különleges MRP – nem kell figyelembe venni (9. § (5))',liq:0,cls:'oth',unc:0.1,st:['Részesedés értéke: '+M(v)+(a.spec?'':' – sima MRP, kimarad')],ref:'9. § (5), 17. § (9)–(10)',cr:0,fl:[],meth:'MRP'}}
   function valOf(a){try{if(!TYPES[a.t])throw new Error('type');var r=TYPES[a.t].val(a);r.v=fin(r.v);r.vHu=fin(r.vHu);r.cr=fin(r.cr);return r}catch(e){return {v:0,vHu:0,inc:false,why:'hibás adat',liq:0,cls:'oth',unc:0,st:[],ref:'',cr:0,fl:[['w','Hiányos adat.']],meth:'—'}}}
   function typeLabel(a){return TYPES[a.t]?TYPES[a.t].l:'Vagyonelem'}
 
   /* ---------- Adóalanyok, tulajdon ---------- */
   function residency(){var p=S.p;if(p.cit==='y')return p.ab==='y'?{bel:false,code:'kul10'}:{bel:true,code:'bel'};return p.fst==='res'?{bel:true,code:'bel_kulf'}:{bel:false,code:'kul_'+p.fst}}
-  function bvkRes(b,res){if(b.law!=='kulf')return {bel:true,why:'magyar jogú: mindig belföldi illetőségű (5. § 4. pont)'};if(b.ctrl!=='kulf')return {bel:true,why:'a tényleges irányítás Magyarországon van (5. § 38. pont)'};return {bel:false,why:'külföldi jog, külföldi irányítás'+(res.bel?' – belföldi vagyonrendelőnél a vélelmet meg kell dönteni':'')}}
+  function bvkRes(b,res){if(b.law!=='kulf')return {bel:true,why:'magyar jogú: mindig belföldi illetőségű (5. § 4. pont)'};if(b.ctrl!=='kulf')return {bel:true,why:'a tényleges irányítás Magyarországon van (5. § 39. pont)'};return {bel:false,why:'külföldi jog, külföldi irányítás'+(res.bel?' – belföldi vagyonrendelőnél a vélelmet meg kell dönteni':'')}}
   function ownerOpts(){var o=[['me','Ön']];if(S.p.mar)o.push(['sp','Házastárs'],['joint','Házastársi közös – fele-fele'],['jointc','Közös, egyikük nevén nyilvántartva']);o.push(['minor','Kiskorú gyermek (szülőnél adózik)'],['minorinh','Kiskorú gyermek öröksége / keresménye']);S.bvks.forEach(function(b){o.push(['bvk:'+b.id,'BVK: '+(b.name||'névtelen')])});return o}
   function ownerName(own){var o=ownerOpts().filter(function(x){return x[0]===own})[0];return o?o[1]:'Ön'}
   function alloc(own,a,ctx){
@@ -432,7 +456,7 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
   var VC=Object.create(null);
   function compute(ctx){
     ctx=ctx||{};var res=residency(),tp={},order=[];
-    function add(id,name,kind,bel,x){var t={id:id,name:name,kind:kind,res:bel,gross:0,treaty:0,tdebt:0,tcr:0,debt:0,cr:0,fee:0,allow:LIMIT,items:[],debts:[],liq:0,illiq:0};for(var k in x)t[k]=x[k];tp[id]=t;order.push(id)}
+    function add(id,name,kind,bel,x){var t={id:id,name:name,kind:kind,res:bel,gross:0,treaty:0,tdebt:0,tcr:0,debt:0,cr:0,fee:0,mfee:0,allow:LIMIT,items:[],debts:[],liq:0,illiq:0};for(var k in x)t[k]=x[k];tp[id]=t;order.push(id)}
     add('me','Ön','ind',res.bel);
     if(S.p.mar) add('sp','Házastárs','ind',S.p.spres==='bel'?true:S.p.spres==='kul'?false:res.bel);
     if(S.assets.some(function(a){return a.own==='minorinh'})) add('ch','Kiskorú gyermek','ind',res.bel);
@@ -448,23 +472,29 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     });
     S.debts.forEach(function(d){
       var am=fin(nn(d.am)*fx(d.cur)),la=d.link?S.assets.filter(function(x){return x.id===d.link})[0]:null;
-      var parts=(d.own==='jointc'&&la&&la.own==='jointc')?alloc(la.own,la,{tp:tp,choice:ctx.choice,flat:ctx.flat}):alloc(d.own,d,{tp:tp,choice:ctx.choice,flat:ctx.flat});
+      /* 10. § (1): a közösen terhelő, vagyonelemhez kapcsolódó tartozás a vagyonelem figyelembevételének arányát követi; (4): a nem kapcsolódó közös tartozás a hitelezővel szembeni kötelezettség arányában (itt: fele-fele) */
+      var parts=((d.own==='joint'||d.own==='jointc')&&la&&['me','sp','joint','jointc'].indexOf(la.own)>=0)?alloc(la.own,la,{tp:tp,choice:ctx.choice,flat:ctx.flat}):alloc(d.own,d,{tp:tp,choice:ctx.choice,flat:ctx.flat});
       parts.forEach(function(pf){
         var t=tp[pf[0]]||tp.me,x=am*pf[1],ok=true,why='';
         if(d.kind==='inf'){ok=false;why='nem okiratolt – nem vonható le (9. § (1))'}
-        else if(!t.res){var li=d.link&&t.items.some(function(it){return it.a.id===d.link&&it.incl});if(!li){ok=false;why='külföldi illetőségűnél csak az adóköteles magyar vagyonelemhez közvetlenül kapcsolódó tartozás vonható le (9. § (2))'}}
+        else if(!t.res){var li=d.link&&t.items.some(function(it){return it.a.id===d.link&&it.incl});if(!li){ok=false;why='külföldi illetőségűnél csak az adóköteles magyar vagyonelemhez kapcsolódó tartozás vonható le (9. § (2), 5. § 46. pont)'}}
         t.debts.push({d:d,amt:x,ok:ok,why:why});if(ok)t.debt+=x;
         if(ok&&d.link&&t.items.some(function(it){return it.a.id===d.link&&it.incl&&it.a.tr&&it.r.tr}))t.tdebt+=x;
       });
     });
-    ['me','sp','ch'].forEach(function(id){if(tp[id])tp[id].fee=Math.min(nn(S.fee[id])*RULES.FEE_SHARE,RULES.FEE_CAP)});
+    ['me','sp','ch'].forEach(function(id){if(tp[id]){tp[id].fee=Math.min(nn(S.fee[id])*RULES.FEE_SHARE,RULES.FEE_CAP);tp[id].mfee=nn(S.mfee[id])}});
     if(!ctx.flat){
-      S.bvks.forEach(function(b){tp['bvk:'+b.id].fee=Math.min(nn(b.fee)*RULES.FEE_SHARE,RULES.FEE_CAP)});
-      var rem=LIMIT;
-      S.bvks.filter(function(b){return b.lnk}).slice().sort(function(x,y){return n(x.ord)-n(y.ord)}).forEach(function(b){var t=tp['bvk:'+b.id],net=Math.max(0,t.gross-t.debt),g=Math.min(net,rem);t.allow=g;t.shared=1;rem-=g});
+      /* 28. § (3)–(9): vagyonrészek vagyonrendelőnként → kapcsoltsági kör → a körre az 1 Mrd Ft-os értékhatárral számított adó
+         a vagyonrészek arányában; a BVK adója nem lehet kevesebb az önállóan számítottnál */
+      var circ=Object.create(null);
+      S.bvks.forEach(function(b){var t=tp['bvk:'+b.id];t.fee=Math.min(nn(b.fee)*RULES.FEE_SHARE,RULES.FEE_CAP);t.mfee=nn(b.mfee);
+        var net=Math.max(0,t.gross-t.debt),two=!!b.s2&&b.s2!==b.s1,p=two?(has(b.s1p)?pct(b.s1p):0.5):1;
+        t.parts=[[b.s1||'me',net*p]];if(two)t.parts.push([b.s2,net*(1-p)]);
+        t.parts.forEach(function(x){circ[x[0]]=(circ[x[0]]||0)+x[1]})});
+      S.bvks.forEach(function(b){var t=tp['bvk:'+b.id],k=0;t.parts.forEach(function(x){var s=circ[x[0]];if(s>0)k+=tax(Math.max(0,s-LIMIT))*x[1]/s});t.kor=k;t.circ=t.parts.map(function(x){return [x[0],circ[x[0]],x[1]]})});
     }
     var total=0;
-    order.forEach(function(id){var t=tp[id];t.net=Math.max(0,t.gross-t.debt);t.base=Math.max(0,t.net-t.allow);t.raw=tax(t.base);t.trd=t.treaty>0?Math.max(0,Math.min(t.raw,tax(Math.max(0,t.treaty-t.tdebt-LIMIT)))-t.tcr):0;var av=Math.max(0,t.raw-t.trd);t.cred=Math.min(av,t.cr+t.fee);t.tax=Math.round((av-t.cred)*1000)/1000;total+=t.tax});
+    order.forEach(function(id){var t=tp[id];t.net=Math.max(0,t.gross-t.debt);t.base=Math.max(0,t.net-t.allow);t.own=tax(t.base);t.raw=(t.kind==='bvk'&&typeof t.kor==='number')?Math.max(t.own,t.kor):t.own;t.extra=Math.max(0,t.raw-t.own);t.trd=t.treaty>0?Math.max(0,Math.min(t.raw,tax(Math.max(0,t.treaty-t.tdebt-LIMIT)))-t.tcr):0;var av=Math.max(0,t.raw-t.trd);t.cred=Math.min(av,t.cr+t.fee+t.mfee);t.tax=Math.round((av-t.cred)*1000)/1000;total+=t.tax});
     return {tp:tp,order:order,total:fin(total),res:res};
   }
   function indTax(r){return ['me','sp'].reduce(function(s,id){return s+(r.tp[id]?r.tp[id].tax:0)},0)}
@@ -482,35 +512,47 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     return function(a,r){if(a.t==='re_kulf'&&(a.m||'acq')==='acq')return Math.pow(1+(a.gm==='idx'?n(a.gi)/100:0.03),k);var c=r.cls;return c==='re'?G(g.re):c==='co'?G(g.co):c==='fin'?G(g.fin):G(g.oth)}}
 
   /* ---------- Figyelmeztetések ---------- */
+  var SETO=[['me','Ön'],['sp','Házastárs'],['x1','Más személy (A)'],['x2','Más személy (B)'],['x3','Más személy (C)'],['x4','Más személy (D)']];
+  function setName(k){var o=SETO.filter(function(x){return x[0]===k})[0];return o?o[1]:'Ön'}
   function globalFlags(r,opt,diff){
     var f=[],res=r.res,p=S.p;
-    if(res.code==='bel') f.push(['i','Belföldi illetőségű: a teljes világvagyona adózik – külföldön élve is, kettős állampolgárként is, amíg nem él legalább 10 éve külföldön.'+ref('5. § 3. pont')]);
-    if(res.code==='bel_kulf') f.push(['i','Magyarországon élő külföldi állampolgár: belföldi illetőségű, a világvagyona adózik.'+ref('5. § 3. pont')]);
-    if(!res.bel) f.push(['i','Külföldi illetőségű: csak a magyarországi ingatlan, az ahhoz kapcsolódó jog, a magyar társasági részesedés és a magyar ingatlanos társaság részesedése adózik; tartozásból csak az ezekhez közvetlenül kapcsolódó vonható le.'+ref('7. § (2), 9. § (2)')]);
-    if(res.code==='kul_post') f.push(['w','A kiküldetési kivétel csak a munkavégzés kezdetétől 5 évig él; a már itt dolgozóknál a hatálybalépéstől számít.'+ref('5. § 3. pont a), 38. § (1)')]);
-    if(res.code==='kul_ltr') f.push(['w','A huzamos tartózkodási kivétel évente vizsgálandó: 183 nap felett belföldi illetőségűvé válik.'+ref('5. § 3. pont c)')]);
+    if(res.code==='bel') f.push(['i','Belföldi illetőségű: a teljes világvagyona adózik – külföldön élve is, kettős állampolgárként is, amíg a tárgyév utolsó napján nem él legalább 10 éve életvitelszerűen külföldön.'+ref('5. § 3. pont, 7. § (1)')]);
+    if(res.code==='bel_kulf') f.push(['i','Magyarországon élő külföldi állampolgár: belföldi illetőségű, a világvagyona adózik.'+ref('5. § 3. pont, 7. § (1)')]);
+    if(!res.bel) f.push(['i','Külföldi illetőségű: csak a magyarországi ingatlan, az ahhoz kapcsolódó vagyoni értékű jog, a magyar jog szerint létrejött társaságban fennálló részesedés és a belföldi ingatlanvagyonnal rendelkező (külföldi) társaság részesedése adózik; tartozásból csak az e vagyonelemekhez kapcsolódó vonható le.'+ref('7. § (2), 9. § (2)')]);
+    if(res.code==='kul_post') f.push(['w','A kiküldetési kivétel csak a magyarországi munkavégzés megkezdésétől 5 évig él; a hatálybalépéskor (2026. december 31-én) már itt dolgozóknál az 5 év a hatálybalépéstől számít.'+ref('5. § 3. pont a), 41. § (1)')]);
+    if(res.code==='kul_ltr') f.push(['w','A huzamos tartózkodási kivétel évente vizsgálandó: aki a tárgyévben (a ki- és beutazás napjával együtt) eléri a 183 napot, belföldi illetőségűvé válik.'+ref('5. § 3. pont c)')]);
     if(res.code==='kul10') f.push(['w','A 10 éves külföldi életvitelt a tárgyév utolsó napjára kell igazolni (lakóhely, munka, család, illetőségigazolás).'+ref('5. § 3. pont b)')]);
     r.order.forEach(function(id){var t=r.tp[id];if(t.kind==='ind'&&t.allow-t.net>0&&t.allow-t.net<=200&&t.net>0) f.push(['w',esc(t.name)+': a nettó vagyon csak '+M(t.allow-t.net)+'-tal van a mentes sáv alatt – egy erős tőzsdei év vagy átértékelés átbillentheti.'])});
-    if(r.total>0) f.push(['c','Bevallás és befizetés: 2027. augusztus 31., kötelezően elektronikusan, ezer forintra kerekítve. Bevallani csak fizetendő adó esetén kell.'+ref('29. §')]);
-    r.order.forEach(function(id){var t=r.tp[id];if(t.tax>0&&t.gross>0&&t.illiq/t.gross>=0.5) f.push(['w',esc(t.name)+': a vagyon legalább fele nem likvid – ez fizetési könnyítésnél kedvező szempont (legfeljebb 12, kivételesen, különösen lakóingatlan vagy cégrészesedés után 24 hónap). Automatikus részletfizetés nincs.'+ref('30. §')])});
-    if(opt&&opt.saving>0.0005) f.push(['c','Házastársi megosztás: a névre szóló közös elemek választható megosztásával évente '+FT(opt.saving)+' takarítható meg (a kalkulátor ezzel számol). Feltétel: azonos tartalmú nyilatkozat 2027. augusztus 31-ig.'+ref('10. § (2)–(3)')]);
-    if(p.mar) f.push(['i','Házassági vagyonjogi szerződésnél annak megosztása irányadó; enélkül a névre szóló elemeknél választhatnak, a többi fele-fele adózik.'+ref('10. § (2)')]);
-    if(S.assets.some(function(a){return a.own==='minor'})) f.push(['i','A kiskorú gyermek nem örökölt vagyona a szülői felügyeletet gyakorló szülőnél adózik, közös felügyeletnél a két szülőnél fele-fele – házasságtól függetlenül.'+(p.cust&&!p.mar?' A másik szülőre eső felét a kalkulátor nem számolja.':'')+ref('10. § (4)')]);
+    if(r.total>0){
+      f.push(['c','Bevallás és befizetés: 2027. augusztus 31., a NAV elektronikus felületén, ezer forintra kerekítve. Bevallani csak akkor kell, ha fizetendő adó keletkezik.'+ref('29. § (1), (6)–(7)')]);
+      f.push(['i','A határidőben benyújtott bevallásban rendelkezhet a megfizetett adó 5%-áról a Nemzeti Együttműködési Alap javára; a nyilatkozat önellenőrzéssel utólag nem pótolható és nem vonható vissza.'+ref('38. § (2)–(3)')]);
+      f.push(['i','Az adó megfizetésére a tartós befektetési szerződés (TBSZ) alapján lekötött pénzösszeg is felhasználható a bevallás bemutatásával, legfeljebb a fizetendő adó erejéig. Az átutalt részre a lekötés megszakad (az arányos lekötési hozam adóköteles, szociális hozzájárulási adó is terhelheti), a megmaradó összeg lekötése folytatódik, ha eléri a 25 ezer Ft-ot.'+ref('37. §')]);
+    }
+    r.order.forEach(function(id){var t=r.tp[id];if(t.tax>0&&t.gross>0&&t.illiq/t.gross>=0.5) f.push(['w',esc(t.name)+': a vagyon legalább fele nem likvid – ez fizetési könnyítésnél kedvező szempont (legfeljebb 12, kivételesen, különösen lakhatást szolgáló ingatlan vagy cégrészesedés után 24 hónap). Automatikus részletfizetés nincs.'+ref('30. §')])});
+    if(opt&&opt.saving>0.0005) f.push(['c','Házastársi megosztás: a névre szóló közös elemek választható megosztásával évente '+FT(opt.saving)+' takarítható meg (a kalkulátor ezzel számol). Feltétel: azonos tartalmú nyilatkozat a NAV űrlapján 2027. augusztus 31-ig; a választás az adott tárgyévre szól.'+ref('10. § (2)–(3)')]);
+    if(p.mar) f.push(['i','Házassági vagyonjogi szerződésnél annak megosztása irányadó; enélkül a névre szóló elemeknél választhatnak, a többi fele-fele adózik. A közösen terhelő, vagyonelemhez kapcsolódó tartozás a vagyonelem megosztását követi; a vagyonelemhez nem kapcsolódó közös tartozás a hitelezővel szemben fennálló kötelezettség arányában oszlik meg (a kalkulátor fele-fele aránnyal számol).'+ref('10. § (1)–(4)')]);
+    if(S.assets.some(function(a){return a.own==='minor'})) f.push(['i','A kiskorú gyermek nem örökölt vagyona és tartozása a szülői felügyeletet gyakorló szülőnél adózik, közös felügyeletnél a két szülőnél fele-fele – házasságtól függetlenül.'+(p.cust&&!p.mar?' A másik szülőre eső felét a kalkulátor nem számolja.':'')+ref('10. § (5)')]);
     if(p.mar&&p.spres!=='same') f.push(['i','A házastárs illetőségét külön adta meg: '+(p.spres==='bel'?'belföldi illetőségű, a ráeső teljes vagyon adózik.':'külföldi illetőségű, a ráeső hányadból csak a belföldi ingatlan és a magyar társasági részesedés adózik.')+ref('5. § 3. pont, 7. § (2), 10. §')]);
-    if(S.assets.some(function(a){return a.own==='minorinh'})) f.push(['i','Az örökölt és a saját keresményből szerzett vagyon a gyermek saját adóalapjába tartozik, saját 1 Mrd Ft-os sávval.'+ref('10. § (5)')]);
+    if(S.assets.some(function(a){return a.own==='minorinh'})) f.push(['i','Az örökölt és a saját keresményből szerzett (és az ezek helyébe lépő) vagyon a kapcsolódó tartozásokkal a gyermek saját adóalapjába tartozik, saját 1 Mrd Ft-os sávval.'+ref('10. § (6)')]);
     if(S.bvks.length){
-      f.push(['c','A 2026. december 15-én már működő vagyonkezelési adóalanyt 2027. január 14-ig be kell jelenteni a NAV-hoz.'+ref('39. § (3)')]);
-      f.push(['i','A BVK adóját a vagyonkezelő vallja be és a kezelt vagyonból fizeti meg; a kedvezményezett a kiadásig nem adózik utána.'+ref('33. §')]);
+      f.push(['c','A 2026. december 31-én (a törvény hatálybalépésekor) már fennálló vagyonkezelési adóalanyt a hatálybalépéstől számított 30 napon belül be kell jelenteni a NAV-hoz, a 34. § (7) bekezdése szerinti adatokkal együtt. A 30. nap 2027. január 30., szombat – a késedelem kockázatának kizárására január 29-ig érdemes teljesíteni.'+ref('42. § (3), 34. § (7)')]);
+      f.push(['c','A vagyonrendelő a vagyonrendeléskor, majd minden év január 31-ig nyilatkozik a vagyonkezelési adóalanynak arról, mely más vagyonkezelési adóalanyoknak vagyonrendelője, és hogy a vagyonrendelést más magánszemély megbízásából vagy tőle e célra kapott vagyonból teljesítette-e. Ha a nyilatkozatokat beszerezték, és a kapcsoltságról kellő körültekintés mellett sem tudhattak, az utólag megállapított kapcsoltság adókülönbözete, bírsága és pótléka a vagyonkezelési adóalanyt nem terheli.'+ref('34. § (14)–(15)')]);
+      f.push(['i','A BVK adóját a vagyonkezelő vallja be és a kezelt vagyonból fizeti meg. A kezelt vagyon és az arra való jogosultság kizárólag a BVK-nál adózik – a vagyonrendelőnél és a kedvezményezettnél nem.'+ref('9. § (6), 34. § (2), (12)')]);
       if(diff>0.0005) f.push(['c','A BVK-szerkezet miatt évente kb. '+FT(diff)+'-tal több adó keletkezik, mint ha ugyanez a vagyon közvetlenül a vagyonrendelőé lenne'+(res.bel?'.':' – a magyar jogú BVK belföldi illetőségű, ezért a külföldi kezelt vagyon is adóköteles.')+ref('5. § 4. pont, 7. §')]);
-      if(diff<-0.0005) f.push(['w','A BVK külön mentes sávja miatt a teher kb. '+FT(-diff)+'-tal kisebb, mint közvetlen tulajdonnál. Ez csak akkor tartható, ha nincs kapcsolt BVK, és a létrehozásnak adótól független, dokumentált indoka van.'+ref('4. § (1)–(3), 28. § (3)')]);
-      S.bvks.forEach(function(b){if(b.law==='kulf'&&b.ctrl==='kulf'&&res.bel) f.push(['w',esc(b.name||'BVK')+': belföldi illetőségű vagyonrendelőnél a magyarországi irányítást vélelmezni kell; a külföldi döntéshozatalt iratokkal kell bizonyítani.'+ref('5. § 38. pont')])});
-      if(S.bvks.filter(function(b){return b.lnk}).length>1) f.push(['i','Kapcsolt BVK-k: az 1 Mrd Ft-os sávot együtt egyszer alkalmazhatják; megosztásukhoz azonos tartalmú nyilatkozat kell, ennek hiányában a létrejöttük sorrendje dönt – a kalkulátor így számol.'+ref('28. § (4)–(6)')]);
-      f.push(['w','Ha a BVK év közben megszűnik vagy teljesen kiadja a vagyont, ugyanaz a vagyon a BVK-nál és a kedvezményezettnél is adózhat.'+ref('5. § 35. pont c), 3. §')]);
+      if(diff<-0.0005) f.push(['w','A BVK külön mentes sávja miatt a teher kb. '+FT(-diff)+'-tal kisebb, mint közvetlen tulajdonnál. A vagyonrendelő saját vagyona és a BVK vagyona nem számítódik össze (csak az ugyanattól a magánszemélytől származó vagyonkezelési vagyonrészek), de a szerkezet csak akkor tartható, ha a létrehozásnak valós gazdasági vagy az adótól független, méltányolható, igazolható indoka van.'+ref('4. § (1)–(2), 28. § (3)–(4)')]);
+      S.bvks.forEach(function(b){if(b.law==='kulf'&&b.ctrl==='kulf'&&res.bel) f.push(['w',esc(b.name||'BVK')+': belföldi illetőségű vagyonrendelőnél (vagy a döntéseket ténylegesen befolyásoló belföldi kedvezményezettnél) a magyarországi irányítást vélelmezni kell; a külföldi döntéshozatalt iratokkal kell bizonyítani.'+ref('5. § 39. pont')])});
+      var cnt=Object.create(null),multi=false,many=false;S.bvks.forEach(function(b){var ks=[b.s1||'me'];if(b.s2&&b.s2!==b.s1){ks.push(b.s2);many=true}ks.forEach(function(k){cnt[k]=(cnt[k]||0)+1;if(cnt[k]>1)multi=true})});
+      if(multi) f.push(['c','Kapcsolt vagyonkezelési adóalanyok (ugyanaz a magánszemély több BVK-ba, magánalapítványba vagy trustba rendelt vagyont): az egy vagyonrendelőtől származó vagyonrészeket össze kell adni, az 1 Mrd Ft-os értékhatárt és az adókulcsot az együttes összegre kell alkalmazni, az így számított adó a vagyonrészek arányában oszlik meg. Egy BVK adója nem lehet kevesebb annál, mint amit önállóan, saját adóalapjára kellene fizetnie. A kalkulátor így számol.'+ref('28. § (3)–(9)')]);
+      if(many) f.push(['i','Több vagyonrendelőnél a tartozásokkal csökkentett kezelt vagyont a ténylegesen teljesített vagyonrendelések teljesítéskori értékének arányában kell vagyonrészekre bontani; az arányt újabb vagyonrendeléskor módosítani kell, a későbbi értékváltozás nem érinti.'+ref('28. § (5)')]);
+      f.push(['i','Vagyonrendelésnek minősül az is, ha azt más személy a magánszemély megbízásából teljesíti, vagy ha más személy a magánszemélytől kifejezetten e célra kapott vagyont rendeli vagyonkezelésbe – ilyenkor is a tényleges vagyonrendelőt válassza.'+ref('28. § (4)')]);
+      f.push(['i','Ha a BVK év közben megszűnik vagy a teljes vagyont kiadja, a tárgyéve a megszűnést megelőző napig tart. Ha erre az évre vagyonadót kell fizetnie, a megszűnés miatt vagyont szerző adóalanynak ugyanabban a naptári évben a megszerzett vagyonelemeket és a hozzájuk kapcsolódó tartozásokat nem kell figyelembe vennie; ha a BVK-nak nem keletkezik fizetendő adója, a kiadott vagyon december 31-én a megszerzőnél számít.'+ref('5. § 36. pont c), 9. § (7)')]);
     }
     (function(){var miss=[];['EUR','USD','CHF','GBP'].forEach(function(c){if(!(nn(S.fx[c])>0)&&(S.assets.some(function(a){return a.cur===c})||S.debts.some(function(d){return d.cur===c})))miss.push(c)});if(miss.length)f.push(['c','Hiányzó vagy nulla árfolyam: '+miss.join(', ')+' – a devizás tételek 0 Ft-tal szerepelnek. Adja meg az MNB december 31-i árfolyamot a 6. pontban.'+ref('14. §')])})();
-    if(S.p.mar&&S.p.spres==='kul'&&S.assets.some(function(a){return a.own==='jointc'})) f.push(['w','Külföldi illetőségű házastársnál a névre nyilvántartott közös vagyonelem hozzá rendelése a magyar adóalapot csökkentheti; ez a 4. § szerinti rendeltetésszerű joggyakorlás vizsgálata alá eshet, ha nincs adótól független indoka.'+ref('4. § (1)–(3), 10. § (2) b)')]);
-    if(res.bel&&S.assets.some(function(a){return a.tr&&TYPES[a.t]&&TYPES[a.t].tr})) f.push(['w','Egyezményi mentesítés: a levonás a mentesített külföldi vagyonra – a hozzá kapcsolódó tartozások és az 1 Mrd Ft-os sáv levonása után – jutó, a külföldön e vagyon után fizetett helyi adóval csökkentett adó; a kalkulátor így számol (példa: 3 Mrd belföldi + 2 Mrd mentesített külföldi vagyon → 40 M − 10 M = 30 M Ft). Ha az egyezmény a figyelembevételt sem engedi, a vagyonelemet ne vegye fel. Egyezményenként ellenőrizni kell, kiterjed-e a vagyonadóra.'+ref('11. § (2)–(3), 12. § (2) c)')]);
-    if(r.total>0) f.push(['c','Vagyonátrendezés előtt: a NAV a vagyonadó köztudomásúvá válásától (az indokolás szerint 2026. május 14-től) vizsgálja, van-e az ügyletnek adótól független, valós gazdasági indoka.'+ref('4. § (1)–(3)')]);
+    r.order.forEach(function(id){var t=r.tp[id],k=0;t.items.forEach(function(it){if(it.incl&&it.a.t==='re_fold'&&it.a.m==='ksh')k+=it.amt});if(k>RULES.SIMPLE_RE) f.push(['c',esc(t.name)+': a KSH megyei átlagárával értékelt termőföldek együttes értéke ('+M(k)+') meghaladja a 20 M Ft-ot – ez a módszer így nem alkalmazható, a földekre szakértői forgalmi érték kell.'+ref('21. § (4), (6)')])});
+    if(S.p.mar&&S.p.spres==='kul'&&S.assets.some(function(a){return a.own==='jointc'})) f.push(['w','Külföldi illetőségű házastársnál a névre nyilvántartott közös vagyonelem hozzá rendelése a magyar adóalapot csökkentheti; ez a rendeltetésszerű joggyakorlás vizsgálata alá eshet, ha nincs adótól független indoka.'+ref('4. § (1)–(2), 10. § (2) b)')]);
+    if(res.bel&&S.assets.some(function(a){return a.tr&&TYPES[a.t]&&TYPES[a.t].tr})) f.push(['w','Egyezményi mentesítés: a levonás a mentesített külföldi vagyonra – a hozzá kapcsolódó tartozások és az 1 Mrd Ft-os sáv levonása után – jutó, a külföldön e vagyon után fizetett adóval csökkentett adó; a kalkulátor így számol (példa: 3 Mrd belföldi + 2 Mrd mentesített külföldi vagyon → 40 M − 10 M = 30 M Ft). Ha az egyezmény a figyelembevételt sem engedi, a vagyonelemet ne vegye fel. Egyezményenként ellenőrizni kell, kiterjed-e a vagyonadóra.'+ref('11. § (2)–(3), 12. § (2) c)')]);
+    if(S.assets.some(function(a){return a.t==='listed'||a.t==='bond'})) f.push(['w','A 2026. tárgyév a törvény szövege szerint a hatálybalépés napjától (2026. december 31.) az adókötelezettség keletkezésének napjáig (2026. december 31.) tart. A „tárgyévre” épülő értékelési szabályok – a részvények 180 napos átlagárfolyama, a rendszeres kereskedés 60 napos feltétele, a kötvények választható tárgyévi átlagára – első évi alkalmazása ezért értelmezési kérdés. NAV-tájékoztatásig a 2026. évi utolsó kereskedési nap záróárát, valamint a 180, illetve 20 kereskedési napos átlagot is érdemes dokumentálni.'+ref('42. § (1)–(2), 15. § (1)–(2), 25. § (2), 5. § 33. pont')]);
+    if(r.total>0) f.push(['w','Vagyonátrendezés előtt: a törvény céljával ellentétes minden olyan értékmeghatározás, jogügylet vagy magatartás, amely az értékelési vagy adóalap-szabályok megkerülésére irányul; a rendeltetésszerűséget az adóalanynak kell igazolnia (valós gazdasági vagy az adótól független, méltányolható indok). A benyújtott javaslat visszamenőleges vizsgálati szabálya a kihirdetett törvénybe nem került be, de az Art. általános, 2026 decemberében részletezett visszaélési szabálya is alkalmazandó.'+ref('4. § (1)–(2), Art. 1. §')]);
     return f;
   }
 
@@ -539,20 +581,22 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
       '<button type="button" class="btn small" data-tog="'+id+'" aria-expanded="'+(a.col?'false':'true')+'">'+(a.col?'Megnyit':'Összecsuk')+'</button><button type="button" class="btn small" data-del="'+id+'">Törlés</button></div>'+
       '<div class="ka-body"><div class="grid3">'+grid+'</div>'+(chks?'<div class="kopts">'+chks+'</div>':'')+'<div class="ka-steps" id="ks_'+id+'"></div><div class="ka-flags" id="kfl_'+id+'"></div></div></div>';
   }
-  var DKIND=[['loan','Okiratba foglalt hitel / kölcsön'],['legal','Jogszabályon, határozaton alapuló'],['opt','Opciós kötelezettség (a jogosult adatainak bevallásával)'],['inf','Nem okiratolt (nem vonható le)']];
+  var DKIND=[['loan','Okiratba foglalt hitel / kölcsön'],['legal','Jogszabályon, jogerős bírósági vagy végleges hatósági határozaton alapuló'],['inst','Részletvétel fennmaradó vételárrészlete (okirattal igazolt)'],['opt','Opciós kötelezettség (a jogosult adatainak bevallásával)'],['inf','Nem okiratolt (nem vonható le)']];
   function debtCard(d){
     var links=[['','— nincs megjelölve —']].concat(S.assets.map(function(a){return [a.id,(a.name||typeLabel(a))]}));
-    var fs=[{k:'own',l:'Adós',t:'s',o:ownerOpts().filter(function(x){return x[0]!=='minorinh'}),rr:1},{k:'am',l:'Fennálló összeg',u:'m'},{k:'cur',l:'Pénznem',t:'s',o:CURS,rr:1},{k:'kind',l:'Jogcím',t:'s',o:DKIND,rr:1},{k:'link',l:'Kapcsolódó vagyonelem',t:'s',o:links,s:'külföldi illetőségűnél kötelező'}];
+    var fs=[{k:'own',l:'Adós',t:'s',o:ownerOpts().filter(function(x){return x[0]!=='minorinh'}),rr:1},{k:'am',l:'Fennálló összeg',u:'m'},{k:'cur',l:'Pénznem',t:'s',o:CURS,rr:1},{k:'kind',l:'Jogcím',t:'s',o:DKIND,rr:1},{k:'link',l:'Kapcsolódó vagyonelem',t:'s',o:links,s:'külföldi illetőségűnél kötelező; házastársak közös tartozása a vagyonelem megosztását követi'}];
     var id=esc(d.id);
     return '<div class="kitem" data-did="'+id+'" data-cls="debt"><div class="ka-head"><span class="ka-type">Tartozás</span><input class="ka-name" id="kdn_'+id+'" data-d="'+id+'" data-k="name" maxlength="80" value="'+esc(d.name||'')+'" placeholder="pl. lakáshitel" aria-label="Megnevezés"><span class="ka-val" id="kdv_'+id+'"></span><button type="button" class="btn small" data-ddel="'+id+'">Törlés</button></div><div class="ka-body"><div class="grid3">'+fs.map(function(fd){return fieldHTML('d',d.id,d,fd)}).join('')+'</div><div class="ka-flags" id="kdf_'+id+'"></div></div></div>';
   }
   function bvkCard(b){
     var fs=[{k:'law',l:'Irányadó jog',t:'s',o:[['hu','Magyar jog (Ptk. 6:310. §)'],['kulf','Külföldi jog (trust vagy hasonló)']],rr:1}];
     if(b.law==='kulf') fs.push({k:'ctrl',l:'Hol hozzák a meghatározó döntéseket?',t:'s',o:[['hu','Magyarországon'],['kulf','Külföldön, és ez iratokkal bizonyítható']],rr:1});
-    fs.push({k:'ord',l:'Létrejöttének sorrendje',u:'#',s:'kapcsolt BVK-k sávmegosztásához (1 = legkorábbi)'},{k:'fee',l:'Kötelező értékelés díja',u:'M Ft',s:'50%-a, legfeljebb 2 M Ft vonható le'});
-    var chk=fieldHTML('b',b.id,b,{k:'lnk',l:'Kapcsolt más BVK-val (azonos vagy hozzátartozó vagyonrendelő)',t:'c',rr:1});
+    fs.push({k:'s1',l:'Vagyonrendelő',t:'s',o:SETO,rr:1,s:'az ugyanattól a magánszemélytől származó vagyonrészek kapcsoltak'},{k:'s2',l:'További vagyonrendelő',t:'s',o:[['','— nincs —']].concat(SETO),rr:1});
+    if(b.s2&&b.s2!==b.s1) fs.push({k:'s1p',l:'Az első vagyonrendelő aránya',u:'%',s:'a vagyonrendelések teljesítéskori értéke szerint; üresen 50%'});
+    fs.push({k:'fee',l:'Kötelező értékelés díja',u:'M Ft',s:'50%-a, legfeljebb 2 M Ft vonható le'},{k:'mfee',l:'NAV módszeregyeztetés díja',u:'M Ft',s:'eljárásonként 0,1 M Ft, teljes összege levonható (33. § (5))'});
+    var chk='';
     var id=esc(b.id);
-    return '<div class="kitem" data-bid="'+id+'" data-cls="bvk"><div class="ka-head"><span class="ka-type">Bizalmi vagyonkezelés – önálló adóalany</span><input class="ka-name" id="kbn_'+id+'" data-b="'+id+'" data-k="name" data-rr="1" maxlength="80" value="'+esc(b.name||'')+'" placeholder="pl. Családi BVK" aria-label="Megnevezés"><span class="ka-val" id="kbv_'+id+'"></span><button type="button" class="btn small" data-bdel="'+id+'">Törlés</button></div><div class="ka-body"><div class="grid3">'+fs.map(function(fd){return fieldHTML('b',b.id,b,fd)}).join('')+'</div><div class="kopts">'+chk+'</div><div class="ka-steps" id="kbs_'+id+'"></div></div></div>';
+    return '<div class="kitem" data-bid="'+id+'" data-cls="bvk"><div class="ka-head"><span class="ka-type">Bizalmi vagyonkezelés – önálló adóalany</span><input class="ka-name" id="kbn_'+id+'" data-b="'+id+'" data-k="name" data-rr="1" maxlength="80" value="'+esc(b.name||'')+'" placeholder="pl. Családi BVK" aria-label="Megnevezés"><span class="ka-val" id="kbv_'+id+'"></span><button type="button" class="btn small" data-bdel="'+id+'">Törlés</button></div><div class="ka-body"><div class="grid3">'+fs.map(function(fd){return fieldHTML('b',b.id,b,fd)}).join('')+'</div>'+(chk?'<div class="kopts">'+chk+'</div>':'')+'<div class="ka-steps" id="kbs_'+id+'"></div></div></div>';
   }
   function renderAddType(){var groups={},h='';Object.keys(TYPES).forEach(function(k){var g=TYPES[k].g;(groups[g]=groups[g]||[]).push(k)});Object.keys(groups).forEach(function(g){h+='<optgroup label="'+esc(g)+'">'+groups[g].map(function(k){return '<option value="'+k+'">'+esc(TYPES[k].l)+'</option>'}).join('')+'</optgroup>'});$('kAddType').innerHTML=h}
   function renderProfile(){
@@ -561,14 +605,14 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     $('kq-ab').hidden=p.cit!=='y';$('kq-fst').hidden=p.cit!=='n';$('kq-spres').hidden=!p.mar;
   }
   function renderAssets(){
-    $('kAssets').innerHTML=S.assets.length?S.assets.map(assetCard).join(''):'<div class="kstart"><h3>Kezdjük: válassza ki az első vagyonelemet</h3><p>Lakás, cégrészesedés, bankszámla, értékpapír – minden elemet a törvényjavaslat saját szabálya szerint értékelünk, és azonnal látja a becsült adót. Ha csak körülnézne, töltsön be egy példát a fenti menüből.</p><div class="ksteps"><span><b>1</b>Vagyonelem hozzáadása</span><span><b>2</b>Értékek megadása</span><span><b>3</b>Tartozások, BVK</span><span><b>4</b>Eredmény és jelentés</span></div></div>';
+    $('kAssets').innerHTML=S.assets.length?S.assets.map(assetCard).join(''):'<div class="kstart"><h3>Kezdjük: válassza ki az első vagyonelemet</h3><p>Lakás, cégrészesedés, bankszámla, értékpapír – minden elemet a vagyonadó-törvény saját szabálya szerint értékelünk, és azonnal látja a becsült adót. Ha csak körülnézne, töltsön be egy példát a fenti menüből.</p><div class="ksteps"><span><b>1</b>Vagyonelem hozzáadása</span><span><b>2</b>Értékek megadása</span><span><b>3</b>Tartozások, BVK</span><span><b>4</b>Eredmény és jelentés</span></div></div>';
     var add=document.querySelector('#kAssets + .kadd');if(add)add.classList.toggle('primary',!S.assets.length);
   }
   function renderDebts(){$('kDebts').innerHTML=S.debts.map(debtCard).join('')}
   function renderBvks(){$('kBvks').innerHTML=S.bvks.map(bvkCard).join('')}
   function renderFees(){
     var fs=[{k:'me',l:'Ön'}];if(S.p.mar)fs.push({k:'sp',l:'Házastárs'});if(S.assets.some(function(a){return a.own==='minorinh'}))fs.push({k:'ch',l:'Kiskorú gyermek'});
-    $('kFees').innerHTML=fs.map(function(f){return fieldHTML('fee',f.k,S.fee,{k:f.k,l:'Értékelési díj – '+f.l,u:'M Ft',s:'számlával igazolt, kötelező értékelés'})}).join('');
+    $('kFees').innerHTML=fs.map(function(f){return fieldHTML('fee',f.k,S.fee,{k:f.k,l:'Értékelési díj – '+f.l,u:'M Ft',s:'számlával igazolt, megfizetett, kötelező értékelés (áfával)'})}).join('')+fs.map(function(f){return fieldHTML('mfee',f.k,S.mfee,{k:f.k,l:'NAV módszeregyeztetés díja – '+f.l,u:'M Ft',s:'eljárásonként 0,1 M Ft; teljes összege levonható (33. § (5))'})}).join('');
   }
   function renderFx(){
     $('kFx').innerHTML=['EUR','USD','CHF','GBP'].map(function(c){return fieldHTML('fx',c,S.fx,{k:c,l:c+' árfolyam',u:'Ft'})}).join('');
@@ -613,7 +657,9 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     S.debts.forEach(function(d){var el=$('kdv_'+d.id);if(!el)return;var am=fin(n(d.am)*fx(d.cur)),ok=0,why=[];r.order.forEach(function(id){r.tp[id].debts.forEach(function(x){if(x.d===d){if(x.ok)ok+=x.amt;else if(why.indexOf(x.why)<0)why.push(x.why)}})});
       el.textContent='− '+M(am);el.className='ka-val'+(ok>0?'':' out');$('kdf_'+d.id).innerHTML=why.map(function(w){return '<div class="w">'+esc(w)+'</div>'}).join('')});
     S.bvks.forEach(function(b){var t=r.tp['bvk:'+b.id],el=$('kbv_'+b.id);if(!t||!el)return;el.textContent=FT(t.tax);
-      $('kbs_'+b.id).innerHTML='Illetőség: '+(t.res?'belföldi':'külföldi')+' – '+esc(t.br.why)+'<br>Adóköteles kezelt vagyon '+M(t.gross)+' − tartozás '+M(t.debt)+' = nettó '+M(t.net)+'<br>Mentes sáv: '+M(t.allow)+(t.shared?' (kapcsolt BVK-k közös sávjából)':'')+' → adóalap '+M(t.base)});
+      var kor=t.circ&&(t.circ.length>1||t.circ.some(function(c){return c[1]>c[2]+1e-9}));
+      $('kbs_'+b.id).innerHTML='Illetőség: '+(t.res?'belföldi':'külföldi')+' – '+esc(t.br.why)+'<br>Adóköteles kezelt vagyon '+M(t.gross)+' − tartozás '+M(t.debt)+' = nettó '+M(t.net)+'<br>Önállóan: mentes sáv '+M(t.allow)+' → adóalap '+M(t.base)+' → adó '+EFT(t.own)+
+        (kor?'<br>Vagyonrészek: '+t.circ.map(function(c){return esc(setName(c[0]))+' '+M(c[2])+' (kapcsoltsági köre összesen '+M(c[1])+')'}).join('; ')+'<br>A kapcsoltsági kör(ök) adójából e vagyonkezelésre jut: '+EFT(t.kor)+' → számított adó (a magasabb): '+EFT(t.raw)+' <span class="ref">28. § (5)–(9)</span>':'')});
   }
   function badge(r){var mx=0,top=false;r.order.forEach(function(id){var t=r.tp[id];if(t.kind==='ind')mx=Math.max(mx,t.net/t.allow);if(t.base>TOP)top=true});
     if(r.total>0) return top?['b-crit','Kiemelten érintett · 1,5%-os sáv']:['b-crit','Érintett'];
@@ -649,7 +695,7 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     var L=LAST,r=L.r,ids=r.order,T2=function(id){return r.tp[id]};
     function row(lbl,fn,cls){return '<tr'+(cls?' class="'+cls+'"':'')+'><td>'+lbl+'</td>'+ids.map(function(id){return '<td class="num">'+fn(T2(id))+'</td>'}).join('')+(ids.length>1?'<td class="num">'+(fn.tot?fn.tot():'')+'</td>':'')+'</tr>'}
     function tot(key,f){var g=function(t){return f(t[key])};g.tot=function(){return f(ids.reduce(function(s,id){return s+T2(id)[key]},0))};return g}
-    var lev='<h4>Adóalap és adó adóalanyonként</h4><p class="kn">Minden adóalany külön mentes sávval számol. Az adó ezer forintra kerekítve.'+ref('9. §, 12. §, 29. § (7)')+'</p><table class="kt"><thead><tr><th scope="col"><span class="sr-only">Tétel</span></th>'+ids.map(function(id){var t=T2(id);return '<th scope="col" class="num">'+esc(t.name)+'<br><span class="thsub">'+(t.res?'belföldi':'külföldi')+' illetőségű</span></th>'}).join('')+(ids.length>1?'<th scope="col" class="num">Összesen</th>':'')+'</tr></thead><tbody>'+
+    var lev='<h4>Adóalap és adó adóalanyonként</h4><p class="kn">Minden adóalany külön mentes sávval számol (az ugyanattól a vagyonrendelőtől származó vagyonkezelési vagyonrészek együtt). Az adó ezer forintra kerekítve.'+ref('9. §, 12. §, 28. §, 29. § (7)')+'</p><table class="kt"><thead><tr><th scope="col"><span class="sr-only">Tétel</span></th>'+ids.map(function(id){var t=T2(id);return '<th scope="col" class="num">'+esc(t.name)+'<br><span class="thsub">'+(t.res?'belföldi':'külföldi')+' illetőségű</span></th>'}).join('')+(ids.length>1?'<th scope="col" class="num">Összesen</th>':'')+'</tr></thead><tbody>'+
       row('Adóköteles vagyon (számított érték)',tot('gross',M))+
       (ids.some(function(id){return T2(id).treaty>0})?row('ebből egyezmény alapján mentesítendő',tot('treaty',M),'sub'):'')+
       row('Levonható tartozás',tot('debt',function(v){return '− '+M(v)}))+
@@ -657,10 +703,11 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
       row('Mentes sáv',function(t){return '− '+M(t.allow)})+
       row('Adóalap',tot('base',M),'tot')+
       row('1%-os sávban',function(t){return M(Math.min(t.base,TOP))},'sub')+
-      (ids.some(function(id){return T2(id).base>TOP})?row('1,5%-os sávban (100 Mrd Ft felett)',function(t){return M(Math.max(0,t.base-TOP))},'sub'):'')+
+      (ids.some(function(id){return T2(id).base>TOP})?row('1,5%-os sávban (99 Mrd Ft adóalap felett)',function(t){return M(Math.max(0,t.base-TOP))},'sub'):'')+
+      (ids.some(function(id){return T2(id).extra>0.0000005})?row('Kapcsoltsági kör miatti többlet (28. § (7)–(9))',tot('extra',function(v){return v>0?'+ '+EFT(v):'–'}),'sub'):'')+
       row('Számított adó',tot('raw',EFT))+
-      (ids.some(function(id){return T2(id).trd>0})?row('Egyezményi mentesítés – a külföldi vagyonra (kapcsolódó tartozásai és az 1 Mrd Ft-os sáv levonása után) jutó, a külföldön fizetett helyi adóval csökkentett adó (11. § (2), 12. § (2) c))',tot('trd',function(v){return '− '+EFT(v)})):'')+
-      row('Helyi adó, gépjárműadó, értékelési díj 50%-a',tot('cred',function(v){return '− '+EFT(v)}))+
+      (ids.some(function(id){return T2(id).trd>0})?row('Egyezményi mentesítés – a külföldi vagyonra (kapcsolódó tartozásai és az 1 Mrd Ft-os sáv levonása után) jutó, a külföldön fizetett adóval csökkentett adó (11. § (2), 12. § (2) c))',tot('trd',function(v){return '− '+EFT(v)})):'')+
+      row('Helyi adó, gépjárműadó, külföldi ingatlan- és gépjárműadó, értékelési díj 50%-a, módszeregyeztetési díj',tot('cred',function(v){return '− '+EFT(v)}))+
       row('Fizetendő vagyonadó',tot('tax',FT),'tot')+
       row('Tényleges teher a nettó vagyonra',function(t){return t.net>0?f2.format(t.tax/t.net*100)+'%':'–'})+
       '</tbody></table>';
@@ -699,13 +746,13 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
   function buildReport(){
     var L=LAST;if(!L)return;var r=L.r,d=new Date(),ds=d.getFullYear()+'. '+String(d.getMonth()+1).padStart(2,'0')+'. '+String(d.getDate()).padStart(2,'0')+'.';
     var res=r.res,resTxt=res.bel?'belföldi illetőségű':'külföldi illetőségű';
-    var h='<h2>Vagyonadó-becslés – '+YEAR+'. tárgyév</h2><div class="rp-meta">Készült: '+ds+' · a '+YEAR+'. évi vagyonadó-törvény tervezete alapján · Ön: '+resTxt+(S.p.mar?', házas':'')+(S.bvks.length?' · '+S.bvks.length+' bizalmi vagyonkezelés':'')+'</div>';
+    var h='<h2>Vagyonadó-becslés – '+YEAR+'. tárgyév</h2><div class="rp-meta">Készült: '+ds+' · a vagyonadóról szóló 2026. évi LXXV. törvény alapján · Ön: '+resTxt+(S.p.mar?', házas':'')+(S.bvks.length?' · '+S.bvks.length+' bizalmi vagyonkezelés':'')+'</div>';
     h+='<p class="rp-big">Becsült fizetendő vagyonadó: '+FT(r.total)+'</p><p>Becslési sáv: '+FT(L.lo)+' – '+FT(L.hi)+'</p>';
     h+='<h3>Adóalanyonként</h3><table><thead><tr><th scope="col">Adóalany</th><th scope="col" class="num">Adóköteles vagyon</th><th scope="col" class="num">Tartozás</th><th scope="col" class="num">Nettó</th><th scope="col" class="num">Mentes sáv</th><th scope="col" class="num">Adóalap</th><th scope="col" class="num">Fizetendő</th></tr></thead><tbody>'+r.order.map(function(id){var t=r.tp[id];return '<tr><td>'+esc(t.name)+' ('+(t.res?'belföldi':'külföldi')+')</td><td class="num">'+M(t.gross)+'</td><td class="num">'+M(t.debt)+'</td><td class="num">'+M(t.net)+'</td><td class="num">'+M(t.allow)+'</td><td class="num">'+M(t.base)+'</td><td class="num">'+FT(t.tax)+'</td></tr>'}).join('')+'</tbody></table>';
     h+='<h3>Értékelési napló</h3><table><thead><tr><th scope="col">Vagyonelem</th><th scope="col">Módszer</th><th scope="col">Levezetés</th><th scope="col" class="num">Számított érték</th><th scope="col">Hivatkozás</th></tr></thead><tbody>'+S.assets.map(function(a){var R=VC[a.id]||valOf(a);return '<tr><td>'+esc(a.name||typeLabel(a))+'<br><small>'+esc(ownerName(a.own))+'</small></td><td>'+esc(R.meth)+'</td><td>'+R.st.map(esc).join('<br>')+'</td><td class="num">'+M(R.v)+(R.inc?'':' (nem adóköteles)')+'</td><td>'+esc(R.ref)+'</td></tr>'}).join('')+'</tbody></table>';
     var cum=0;h+='<h3>Előrejelzés</h3><table><thead><tr><th scope="col">Év</th><th scope="col" class="num">Nettó vagyon</th><th scope="col" class="num">Adó</th><th scope="col" class="num">Halmozott</th></tr></thead><tbody>'+L.proj.map(function(p){cum+=p.tax;return '<tr><td>'+p.y+'</td><td class="num">'+M(p.net)+'</td><td class="num">'+FT(p.tax)+'</td><td class="num">'+FT(cum)+'</td></tr>'}).join('')+'</tbody></table>';
     var fl=allFlags();h+='<h3>Teendők és figyelmeztetések</h3><ul>'+fl.map(function(x){return '<li>'+x[1]+'</li>'}).join('')+'</ul>';
-    h+='<p class="rp-meta">A becslés az Országgyűlésnek benyújtott T/930 törvényjavaslaton alapul; nem minősül adótanácsadásnak.</p>';
+    h+='<p class="rp-meta">A becslés a vagyonadóról szóló 2026. évi LXXV. törvény kihirdetett szövegén alapul (hatályos 2026. december 31-től); a végrehajtási rendeletek és a NAV tájékoztatói még nem ismertek. Nem minősül adótanácsadásnak.</p>';
     $('kReport').innerHTML=h;
   }
 
@@ -721,7 +768,7 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
         A('listed',{name:'Tőzsdei részvények',cl:90}),A('crypto',{name:'Kripto',am:15}),A('pens',{name:'Nyugdíjbiztosítás',am:40}),
         A('veh',{name:'Személyautó',am:28,gt:0.25}),A('art',{name:'Festmény',own:'joint',am:25})];
       s.debts=[{id:nid('d'),name:'Lakáshitel',own:'joint',am:80,cur:'HUF',kind:'loan',link:lak.id}];return s}},
-    bvk:{name:'külföldi állampolgár magyar BVK-val',make:function(){var s=blank();s.p.cit='n';s.p.fst='no';var b={id:nid('b'),name:'Családi BVK',law:'hu',ctrl:'hu',ord:1,lnk:false,fee:''};s.bvks=[b];
+    bvk:{name:'külföldi állampolgár magyar BVK-val',make:function(){var s=blank();s.p.cit='n';s.p.fst='no';var b={id:nid('b'),name:'Családi BVK',law:'hu',ctrl:'hu',s1:'me',s2:'',s1p:'',fee:'',mfee:''};s.bvks=[b];
       var iroda=A('re_egy',{name:'Bérbe adott irodák',own:'bvk:'+b.id,m:'expert',ev:500});
       s.assets=[A('re_lak',{name:'Budapesti lakás',m:'tx12',tx:300}),iroda,A('co_hu',{name:'Magyar Kft. (100%)',own:'bvk:'+b.id,st:300,fy:YEAR,ae1:45,ae2:45,ae3:45}),
         A('fund',{name:'Külföldi értékpapír-portfólió',own:'bvk:'+b.id,am:1000}),A('cash',{name:'Külföldi bankszámla',own:'bvk:'+b.id,am:500})];
@@ -746,9 +793,14 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     var fxo=obj(o.fx);['EUR','USD','CHF','GBP'].forEach(function(c){if(has(fxo[c]))s.fx[c]=String(nn(fxo[c]))});
     var g=obj(o.g);['re','fin','co','oth','yrs'].forEach(function(k){if(has(g[k]))s.g[k]=String(k==='yrs'?Math.max(1,Math.min(30,Math.round(n(g[k])))):n(g[k]))});
     var fee=obj(o.fee);['me','sp','ch'].forEach(function(k){s.fee[k]=has(fee[k])?String(nn(fee[k])):''});
+    var mfee=obj(o.mfee);['me','sp','ch'].forEach(function(k){s.mfee[k]=has(mfee[k])?String(nn(mfee[k])):''});
+    var oldN=0,anyLnk=(Array.isArray(o.bvks)?o.bvks:[]).some(function(b){return b&&b.lnk});
     var seen=Object.create(null),bvkIds=Object.create(null),assetIds=Object.create(null);
     (Array.isArray(o.bvks)?o.bvks:[]).slice(0,20).forEach(function(b){b=obj(b);var id=str(b.id);if(!idOk(id)||seen[id])return;seen[id]=1;bvkIds[id]=1;
-      s.bvks.push({id:id,name:str(b.name,80),law:b.law==='kulf'?'kulf':'hu',ctrl:b.ctrl==='kulf'?'kulf':'hu',ord:has(b.ord)?String(Math.round(n(b.ord))):'',lnk:!!b.lnk,fee:has(b.fee)?String(nn(b.fee)):''})});
+      /* régi mentés (lnk/ord): a kapcsoltnak jelölt BVK-k azonos vagyonrendelőt (Ön), a többi külön vagyonrendelőt kap */
+      var s1=b.s1!=null?opt(b.s1,SETO,'me'):(b.lnk?'me':(function(){var k=(anyLnk?1:0)+oldN++;return k===0?'me':SETO[Math.min(SETO.length-1,k+1)][0]})());
+      var s2=opt(b.s2,SETO,'');if(s2===s1)s2='';
+      s.bvks.push({id:id,name:str(b.name,80),law:b.law==='kulf'?'kulf':'hu',ctrl:b.ctrl==='kulf'?'kulf':'hu',s1:s1,s2:s2,s1p:has(b.s1p)?String(Math.max(0,Math.min(100,n(b.s1p)))):'',fee:has(b.fee)?String(nn(b.fee)):'',mfee:has(b.mfee)?String(nn(b.mfee)):''})});
     (Array.isArray(o.assets)?o.assets:[]).slice(0,200).forEach(function(a){a=obj(a);var t=str(a.t),id=str(a.id);
       if(!Object.prototype.hasOwnProperty.call(TYPES,t)||!idOk(id)||seen[id])return;seen[id]=1;assetIds[id]=1;
       var T=TYPES[t],c=A(t,{id:id});
@@ -788,6 +840,7 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
     if(d.a){var a=findA(d.a);if(a)a[d.k]=v;return d.rr?'asset':''}
     if(d.d){var x=findD(d.d);if(x)x[d.k]=v;return d.rr?'debt':''}
     if(d.b){var b=findB(d.b);if(b)b[d.k]=v;return d.rr?(d.k==='name'?'all':'bvk'):''}
+    if(d.mfee){S.mfee[d.k]=v;return ''}
     if(d.fee){S.fee[d.k]=v;return ''}
     if(d.fx){S.fx[d.k]=v;return ''}
     if(d.g){S.g[d.k]=v;return ''}
@@ -819,7 +872,7 @@ function closeMM(){var m=$('mmenu'),b=$('hdrBurger');if(!m||m.hidden)return;m.hi
   $('kf').addEventListener('submit',function(e){e.preventDefault()});
   $('kAdd').addEventListener('click',function(){touch();var t=$('kAddType').value;if(!Object.prototype.hasOwnProperty.call(TYPES,t))return;S.assets.forEach(function(a){a.col=true});var a=A(t,{col:false});S.assets.push(a);renderAssets();renderDebts();recalc();var el=$('kn_'+a.id);if(el)el.focus()});
   $('kAddDebt').addEventListener('click',function(){touch();S.debts.push({id:nid('d'),name:'',own:'me',am:'',cur:'HUF',kind:'loan',link:''});renderDebts();recalc()});
-  $('kAddBvk').addEventListener('click',function(){touch();S.bvks.push({id:nid('b'),name:'BVK '+(S.bvks.length+1),law:'hu',ctrl:'hu',ord:S.bvks.length+1,lnk:false,fee:''});renderAll()});
+  $('kAddBvk').addEventListener('click',function(){touch();S.bvks.push({id:nid('b'),name:'BVK '+(S.bvks.length+1),law:'hu',ctrl:'hu',s1:'me',s2:'',s1p:'',fee:'',mfee:''});renderAll()});
   $('kPreset').addEventListener('change',function(){if(this.value){loadPreset(this.value);this.value=''}});
   document.querySelectorAll('.kmenu-list .btn').forEach(function(b){b.addEventListener('click',function(){var d=b.closest('details');if(d)d.open=false})});
   document.addEventListener('click',function(e){var d=document.querySelector('.kmenu[open]');if(d&&!d.contains(e.target))d.open=false});
