@@ -9,7 +9,7 @@
 </head>
 <body>
 <h1>Számítási tesztek</h1>
-<p>Fejlesztői oldal – nem része a publikus kalauznak. Minden sor a RULES és a tiszta függvények egy-egy ellenőrzése. Ha a kihirdetett törvény eltér, előbb a várt értékeket kell frissíteni.</p>
+<p>Fejlesztői oldal – nem része a publikus kalauznak. Minden sor a RULES és a tiszta függvények egy-egy ellenőrzése. A várt értékek a vagyonadóról szóló 2026. évi LXXV. törvényt követik; törvénymódosításkor előbb ezeket kell frissíteni.</p>
 <ul id="out"></ul>
 <!-- Minimális DOM, hogy az app.js kalkulátor-része elinduljon -->
 <div hidden>
@@ -50,7 +50,10 @@
   t('Haszonélvezet, 51 éves, 200 M → 60 M',V.itv72(200,'life',51).v,60);
   t('Haszonélvezet, 70 éves, 200 M → 40 M',V.itv72(200,'life',70).v,40);
   t('Használat 5 évre, 200 M → 50 M',V.itv72(200,'term',0,5).v,50);
-  t('Használat 30 évre, 200 M → 200 M (20 éves plafon)',V.itv72(200,'term',0,30).v,200);
+  t('Használat 30 évre, életkor nélkül, 200 M → 200 M (20 éves plafon)',V.itv72(200,'term',null,30).v,200);
+  t('Haszonélvezet 30 évre, 70 éves jogosult → 40 M (életkor szerinti korlát)',V.itv72(200,'term',70,30).v,40);
+  t('Haszonélvezet 3 évre, 70 éves jogosult → 30 M',V.itv72(200,'term',70,3).v,30);
+  t('Bizonytalan idejű jog, 200 M → 50 M (5-szörös)',V.itv72(200,'indef',null,0).v,50);
   // Cégképlet: V = (ST + 2·H)/3, H = átlag AE / 0,15 (a II. fül táblázata)
   t('Tanácsadó kft. (ST 150, AE 120) → 583,3 M',V.cegertek(150,120,false),(150+2*120/0.15)/3);
   t('Ingatlanos kft. (ST 480, AE 10) → 204,4 M',V.cegertek(480,10,false),(480+2*10/0.15)/3);
@@ -80,6 +83,8 @@
     t('Egyszerűsített értéknél nincs kisebbségi diszkont (ST 90, 30%)',C.value({st:90,ae:[60,60,60],sh:30,fy:2026,T:15,simp:true,disc:true}).v,27);
     t('Tranzakciós ár bejelölve, de üres → képlet',C.value({st:150,ae:[120,120,120],sh:100,fy:2026,T:15,usetx:true,txv:0}).v,(150+2*120/0.15)/3);
     t('Induló cég hibás évszámmal (alapítás a beszámoló után) → 1. pont',C.value({st:100,ae:[2,2,2],sh:100,fy:2026,fd:2027,T:15}).v,(100+2*2/0.15)/3);
+    t('Küszöb: 33,3% + 16,7% hozzátartozói = 50% → nincs diszkont',C.value({st:150,ae:[120,120,120],sh:33.3,rel:16.7,fy:2026,T:15,disc:true}).v,(150+2*120/0.15)/3*0.333);
+    t('Küszöb: 15% + 18% hozzátartozói = 33% → 25% diszkont',C.value({st:150,ae:[120,120,120],sh:15,rel:18,fy:2026,T:15,disc:true}).v,(150+2*120/0.15)/3*0.15*0.75);
     t('Testvérek 20% + 20% → 25% diszkont',C.value({st:150,ae:[120,120,120],sh:20,rel:20,fy:2026,T:15,disc:true}).v,(150+2*120/0.15)/3*0.2*0.75);
   } else t('cegertek.js betöltődött',0,1);
   // RULES

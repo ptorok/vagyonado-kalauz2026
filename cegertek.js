@@ -7,7 +7,7 @@
    egyszerűsített értékelés ST ≤ 100 M Ft-nál (15. § (9)), közeli hozzátartozói
    hányad összeszámítása (5. d)).
    Ugyanaz a logika, mint a vagyonadó-kalkulátor vCo/coCore függvényében;
-   a tests.html összeveti a kettőt.
+   a tests.html a kalauz képletével veti össze.
    ===================================================================== */
 (function(){
 'use strict';
@@ -53,7 +53,7 @@ function value(i){
   var meth='Törvényi képlet, '+mode;
   if(i.usetx&&!(fin(i.txv)>0))fl.push(['w','Adja meg a független eladás árát (100%-ra vetítve), különben a képlet szerinti érték számít.']);
   if(i.usetx&&fin(i.txv)>0){V100=fin(i.txv);meth='Tranzakciós ár';st.push('Független felek közötti, 10% feletti eladás ára (100%-ra): '+M(V100)+ref('1. mell. 5. e)'))}
-  var q=Math.max(0,Math.min(100,fin(i.sh)))/100,qi=Math.max(0,Math.min(100,fin(i.ish)))/100,qr=Math.max(0,Math.min(100,fin(i.rel)))/100,qt=q+qi+qr,v=V100*q,disc=0;
+  var q=Math.max(0,Math.min(100,fin(i.sh)))/100,qi=Math.max(0,Math.min(100,fin(i.ish)))/100,qr=Math.max(0,Math.min(100,fin(i.rel)))/100,qt=Math.round((q*100+qi*100+qr*100)*1e6)/1e8,v=V100*q,disc=0; /* százalékpontban kerekítve: pontos küszöb 33%-nál és 50%-nál */
   if(q!==1)st.push('Tulajdoni hányad '+P(q*100)+': '+M(v));
   var discOK=!i.simp&&!(i.usetx&&fin(i.txv)>0);
   if(q>0&&qt<0.5&&i.disc&&!discOK)fl.push(['i','Kisebbségi diszkont csak az 1. melléklet 1–3. pontja szerinti értékre alkalmazható – az egyszerűsített és a tranzakciós áron alapuló értéknél nem.'+ref('1. mell. 5. d)')]);
