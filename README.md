@@ -1,6 +1,6 @@
 # Vagyonadó-kalauz
 
-Statikus, egyoldalas kalauz a 2026. évi vagyonadó-törvényjavaslathoz (T/930, benyújtva 2026. 10. 27.; alapja az október 6-i egyeztetési tervezet): laikus összefoglaló, adótanácsadói elemzés, bizalmi vagyonkezelés, kalkulátor. Nincs szerver, nincs adatbázis, nincs külső betöltés – minden számítás a látogató böngészőjében fut.
+Statikus, egyoldalas kalauz a vagyonadóról szóló **2026. évi LXXV. törvényhez** (elfogadva 2026. 11. 24., kihirdetve 2026. 11. 30., hatályos 2026. 12. 31-től) és a kapcsolódó exit adóhoz (2026. évi LXXX. törvény, Szja tv. 65/D–65/F. §, hatályos 2027. 01. 01-től): laikus összefoglaló, adótanácsadói elemzés, bizalmi vagyonkezelés, kalkulátor. Szövegállapot: 2026. 12. 08. Nincs szerver, nincs adatbázis, nincs külső betöltés – minden számítás a látogató böngészőjében fut.
 
 ## Fájlok
 
@@ -8,7 +8,7 @@ Statikus, egyoldalas kalauz a 2026. évi vagyonadó-törvényjavaslathoz (T/930,
 |---|---|---|
 | `index.html` | A teljes tartalom (I. kalkulátor, II–IV. szöveges fülek), iroda neve, logó, szövegállapot-bélyeg | Szövegmódosítás, arculati változatok (`<html data-…>`) |
 | `styles.css` | Kinézet. **Az első blokk az arculat** (színek, betűk, logó mérete) | Színek, betűk cseréje |
-| `app.js` | Fülek + kalkulátor. A `RULES` objektum tartalmazza a jogszabályi számokat | Ha a kihirdetett törvény eltér a tervezettől |
+| `app.js` | Fülek + kalkulátor. A `RULES` objektum tartalmazza a jogszabályi számokat | Ha a törvény módosul |
 | `cegertek.html` + `cegertek.js` | Önálló cégérték-kalkulátor (1. melléklet képlete), saját oldal, kapcsolatfelvételi gombbal | A képlet paraméterei a `cegertek.js` elején; a `tests.html` összeveti a kalauz magjával |
 | `tests.html` | Fejlesztői ellenőrzés: a számítási függvények tesztjei | Minden `app.js`-módosítás után nyisd meg |
 | `_headers` | HTTP biztonsági fejlécek Netlify / Cloudflare Pages esetén | Nem kell módosítani |
@@ -40,14 +40,24 @@ A build a **bekespartners.com arculatát** követi (mintha a főoldal egy extra 
 
 - 2026. 10. 28. – három független felülvizsgálat (adójogi a T/930 normaszövege ellen, matematikai, technikai-biztonsági) utáni javítások: egyezményi beszámítás a 12. § (2) c) szerint (fix 1 Mrd, a külföldi helyi adó a levonást csökkenti – nem kétszeres); kisebbségi diszkont csak az 1. mell. I–III. szerinti értékre; egyszerűsített értékelés = beszámoló szerinti ST; értékelési díj levonhatósága a kötelező értékeléshez kötve (`mand` mező), nem az 500 M-hoz; `re_udulo` típus (NAV-modell), `re_egy` modell nélkül; külföldi cégnél 75%-os ingatlanos feltétel (`ivt`); `co_val` típus; `jointc` tartozás a kapcsolt elem megosztását követi; induló cég évszám-őr; indexálás egész/fél év; negatív összegek nullára vágva a számításban és a sanitizerben; prototípus-kulcsú id-k kizárva; hashchange-navigáció; általános print-szabályok; mobil kulcsadatok 2×2 rács; ktab ARIA + nyílbillentyűk; frame-busting.
 
+- **2026. 12. 08. – átállás a kihirdetett törvényre (2026. évi LXXV. tv.)**, szakaszonkénti egyeztetéssel a benyújtott javaslathoz képest. A kalkulátorban: 1,5%-os sáv 99 Mrd Ft adóalaptól (`RULES.TOP`); a 28. § szerinti vagyonrész / kapcsoltsági kör számítás (BVK-nként `s1`, `s2`, `s1p` vagyonrendelő-mezők; a régi `lnk`/`ord` mezőket a betöltés átfordítja); örökölt haszonélvezet (`ufinh`, `ufsh`, 26. § (6)–(7)); részletvételi tartozás (`inst`); házastársak közös tartozása a vagyonelemet követi (10. § (1), (4)); KSH megyei átlagáras (`ksh`) és hirdetési áras (`ads`) ingatlanérték 20 M Ft-ig (21. § (4)–(5)), NAV-modell csak lakás/üdülő/telek; jelentős felújítás 30%; külföldi ingatlannál a NAV által közzétett index az elsődleges; rejtett tartalék 500 M Ft alatt választás szerint mellőzve (1. mell. 4. b)); innovatív növekedési társaság bekerülési értéken (`inno`, `cost`, 15. § (11)); módszeregyeztetési díj levonása (`mfee`, 33. § (5)); átszámozott §-hivatkozások (33–39. § → 34–35., 38–42. §; 1. melléklet arab számozás; 5. § pontjai). A szövegekben: új változáskövető táblázat (T/930 → törvény), új 10/C. pont az exit adóról, átírt IV. fül. A `tests.html` várt értékei frissítve (99 Mrd-os sávhatár).
+
+## Élesítés a bekespartners.com-ra (2026-10-31-től)
+
+Az oldal a `https://www.bekespartners.com/vagyonado-kalauz2026/` alatt fut, önálló statikus mappaként (nem WordPress-oldal). **Egyetlen forrás ez a GitHub-repó**: élesítéskor a repó teljes tartalmát kell a szerver `vagyonado-kalauz2026/` mappájába másolni, felülírva a régit (`index.html`, `cegertek.html`, `styles.css`, `app.js`, `cegertek.js`, `logo.png`, `hero.jpg`, `logo-kibomlas.gif`, `sqn-logo.png`, `fonts/`). A `tests.html` és a `README.md` nem kell az éles mappába. Ha a szerver kézzel módosított fájlt tartalmaz (pl. a főmenü linkjei), azt előbb a repóba kell visszavezetni, különben a következő élesítés felülírja.
+
+A fejléc, a page-top sáv, a szolgáltatás-oldalmenü és a lábléc a főoldal mása (container 1140 px, fejléc 77 px, page-top 230/180 px, oldalmenü 255 px). A logó, a page-top fotó és a PrimeGlobal-logó közvetlenül a `www.bekespartners.com/wp-content/...` alól töltődik (a CSP `img-src` ezt engedi); ha nem érhető el, a helyi `logo.png` és `hero.jpg` jelenik meg, a PrimeGlobal-logó elmarad. Ha a WordPress-téma képeinek útvonala változik, az `index.html` és a `cegertek.html` fejlécében, page-top szabályában (`styles.css`, `.page-top`) és láblécében kell átírni.
+
+**Ismert, örökölt akadálymentességi eltérés:** az oldalmenü fehér felirata a szürke (#B7B7B7) gombokon (2,0:1) és a lábléc TAX / LEGAL / FOUNDATION színei a világosszürke háttéren (1,7–2,9:1) a főoldal arculatából jönnek, és nem érik el a WCAG AA 4,5:1 kontrasztot. Javítás egy helyen: `styles.css` → `--sb-grey:#767676` (és a lábléc színei); ezt a főoldalon is érdemes egyszerre megtenni.
+
 ## Tartalom módosítása
 
 - A II–IV. fül szövege az `index.html` megfelelő `<section>` elemében van; a `§`-hivatkozások `<span class="ref">…</span>` jelöléssel.
-- A jogszabályi számok (mentes sáv, kulcsok, 100 Mrd-os határ, tárgyév, értékhatárok) az `app.js` elején, a `RULES` objektumban vannak. **Ha ezek változnak, kézzel frissíteni kell** az `index.html` II. fülének („Kit és mit érint”) „Mennyit kell fizetni?” táblázatát és a fejléc kulcsadatait is, majd a `tests.html` várt értékeit.
+- A jogszabályi számok (mentes sáv, kulcsok, a 99 Mrd Ft-os adóalap-sávhatár, tárgyév, értékhatárok) az `app.js` elején, a `RULES` objektumban vannak (a `cegertek.js` elején külön). **Ha ezek változnak, kézzel frissíteni kell** az `index.html` II. fülének („Kit és mit érint”) „Mennyit kell fizetni?” táblázatát és grafikonját, a fejléc kulcsadatait, majd a `tests.html` várt értékeit.
 
 ## Jogszabályi hivatkozások (kattintható §-ok)
 
-Minden `<span class="ref">…</span>` hivatkozás automatikusan linkké válik (`app.js`, `LAWS` objektum): a törvény §-ai a parlament.hu-n közzétett T/930 törvényjavaslatra (`LAWS.draft.url`), az `Itv.`, `Ptk.`, `Szja tv.` előtagú hivatkozások az njt.hu megfelelő törvényére mutatnak (`#SZ<szám>` horgonnyal). **Kihirdetés után** az `app.js` elején a `LAWS.draft.url`-t az njt.hu-s címre kell cserélni és `anchor:true`-ra állítani – ezzel minden tervezet-hivatkozás egyszerre átáll az élő törvényszövegre.
+Minden `<span class="ref">…</span>` hivatkozás automatikusan linkké válik (`app.js`, `LAWS` objektum): az előtag nélküli §-ok a vagyonadó-törvényre (2026. évi LXXV. tv., `LAWS.draft.url` = njt.jog.gov.hu), az `Itv.`, `Ptk.`, `Szja tv.`, `Art.` előtagú hivatkozások a megfelelő törvényre mutatnak (`#SZ<szám>` horgonnyal), a `T/930` jelölés a benyújtott javaslatra (parlament.hu). Egy `span.ref`-en belül ne keverj több törvényt: a vesszővel elválasztott részek közül csak az előtaggal kezdődő kap más célt.
 
 ## Biztonsági és adatvédelmi tulajdonságok
 
